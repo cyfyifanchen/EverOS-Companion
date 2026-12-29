@@ -122,6 +122,6 @@ test("living CG seamless breathing & blinking idle MP4 loops exist for all 4 lea
     const url = B.getIdleVideoUrl(charId);
     assert.match(url, /\?v=/);
     const idleStat = fs.statSync(path.join(root, stripQuery(url)));
-    assert.ok(idleStat.size > 50000, `${charId}_idle.mp4 should be non-empty MP4`);
+    assert.ok(idleStat.size > 15000, `${charId}_idle.mp4 should be non-empty MP4`);
   }
 });

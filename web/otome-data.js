@@ -162,7 +162,7 @@
   };
 
   // Version query string busts stale browser/CDN audio & video caches on updates
-  const ASSET_VER = "v7";
+  const ASSET_VER = "v8";
 
   // Every character maps 1-to-1 to its dedicated audio folder:
   // web/audio/chars/{charId}_{playerId}_act{0..3}.mp3 & {charId}_{playerId}_push.mp3

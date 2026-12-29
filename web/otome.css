@@ -208,6 +208,17 @@ h1, h2, h3, p { margin: 0; }
 .portrait-media.is-speaking {
   transform: scale(1.042);
 }
+.portrait-breath {
+  position: absolute;
+  inset: 0;
+  transform-origin: 62% 35%;
+  animation: cinemaBreath 6.6s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes cinemaBreath {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -1.8px, 0) scale(1.006); }
+}
 .portrait-img,
 .portrait-video {
   position: absolute;
