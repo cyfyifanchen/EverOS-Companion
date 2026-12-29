@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EverOS Companion · 乙女游戏活体关系记忆引擎</title>
+  <meta name="description" content="面向陪伴类乙女游戏的 EverOS 长期关系记忆落地案例：四位男主独立声线与隔离记忆库、千人千面章节反馈、偏好演化淘汰旧规与未来事件主动触达。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070912'/%3E%3Cg fill='%23e6c8a0'%3E%3Crect x='6' y='13' width='2.6' height='6' rx='1.3'/%3E%3Crect x='10.4' y='9' width='2.6' height='14' rx='1.3'/%3E%3Crect x='14.7' y='5' width='2.6' height='22' rx='1.3' fill='%23fae8cf'/%3E%3Crect x='19' y='9.5' width='2.6' height='13' rx='1.3'/%3E%3Crect x='23.4' y='13' width='2.6' height='6' rx='1.3'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/otome.css?v=5">
+  <script defer src="web/otome-data.js?v=5"></script>
+  <script defer src="web/rain-canvas.js?v=5"></script>
+  <script defer src="web/otome-app.js?v=5"></script>
+</head>
+<body data-accent="warm">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">EverOS Companion</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub" data-zh="雨夜长廊 · 关系记忆引擎" data-en="Rainy Corridor · Relationship Memory">雨夜长廊 · 关系记忆引擎</span>
+    </div>
+
+    <nav class="acts" id="actTabs" aria-label="Story Timeline"></nav>
+
+    <div class="tools">
+      <button type="button" class="tool-btn" id="openCompare" data-zh="对比普通 RAG" data-en="Compare RAG">对比普通 RAG</button>
+      <button type="button" class="tool-btn" id="openArch" data-zh="三层架构 & API" data-en="3-Layer Arch & API">三层架构 &amp; API</button>
+      <button type="button" class="lang-btn mono" id="langToggle" aria-label="Toggle UI language">EN</button>
+    </div>
+  </header>
+
+  <main class="stage-grid">
+    <!-- LEFT: Cinematic Companion Otome Game Stage -->
+    <section class="cinema" aria-label="Otome Game Stage">
+      <div class="portrait-wrap">
+        <img id="portraitImg" class="portrait-img" src="web/assets/shenyan.webp" alt="Character portrait">
+        <canvas id="rainCanvas" class="rain-canvas" aria-hidden="true"></canvas>
+        <div class="cinema-vignette" aria-hidden="true"></div>
+      </div>
+
+      <!-- Top Floating Switchers: 4 Male Leads (1 Voice = 1 Face) + Parallel Player Divergence -->
+      <div class="cinema-controls">
+        <div class="ctrl-group">
+          <span class="ctrl-tag mono" data-zh="角色隔离" data-en="CHARACTER">角色隔离</span>
+          <div class="seg" id="charSwitcher" role="group" aria-label="Switch male lead"></div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-tag mono" data-zh="千人千面" data-en="PLAYER">千人千面</span>
+          <div class="seg" id="playerSwitcher" role="group" aria-label="Switch player"></div>
+        </div>
+      </div>
+
+      <!-- Upper-Left Editorial Chapter Whisper -->
+      <div class="chapter-head">
+        <div class="kicker mono" id="actKicker"></div>
+        <h1 id="actHeadline"></h1>
+        <p class="scene-note" id="sceneNote"></p>
+      </div>
+
+      <!-- Floating Proactive Phone Notification (Visible in Act 03) -->
+      <aside class="push-card" id="proactiveCard" hidden aria-live="polite">
+        <div class="push-top">
+          <span class="push-dot"></span>
+          <span class="push-title" id="pushTitle"></span>
+          <span class="push-time mono" id="pushTime"></span>
+        </div>
+        <p class="push-body" id="pushBody"></p>
+        <p class="push-sub" id="pushSub" hidden></p>
+        <div class="push-foot">
+          <button type="button" class="push-play" id="pushPlayBtn" aria-pressed="false"></button>
+          <span class="push-hint mono" id="pushVoiceHint"></span>
+        </div>
+      </aside>
+
+      <!-- Bottom Intimate Dialogue Console + Live Voice Bar + Memory Injection -->
+      <div class="dialogue-dock">
+        <div class="dlg-meta">
+          <div class="dlg-who">
+            <strong id="dlgName"></strong>
+            <span class="dlg-role" id="dlgRole"></span>
+            <span class="dlg-bond mono" id="dlgBond"></span>
+          </div>
+          <div class="dlg-right">
+            <span class="prop-pill" id="propBadge"></span>
+            <span class="dlg-time mono" id="dlgTime"></span>
+          </div>
+        </div>
+
+        <div class="voice-bar" id="voiceBar">
+          <button type="button" class="voice-play" id="voicePlayBtn" aria-pressed="false" aria-label="Play character voice">
+            <span class="vp-icon" id="voicePlayIcon">▶</span>
+            <span class="vp-label" id="voicePlayLabel"></span>
+          </button>
+          <div class="v-wave" id="voiceWave" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <span class="voice-cast mono" id="voiceCast"></span>
+          <span class="voice-status mono" id="voiceStatus" hidden></span>
+          <button type="button" class="auto-voice-btn" id="autoVoiceBtn" aria-pressed="false"></button>
+        </div>
+
+        <div class="dlg-text" id="dialogueText" aria-live="polite"></div>
+        <p class="dlg-sub" id="dialogueSub" hidden></p>
+
+        <form class="live-form" id="liveForm" autocomplete="off">
+          <div class="preset-row" id="presetRow"></div>
+          <div class="input-row">
+            <input id="liveInput" type="text" maxlength="120"
+              placeholder="对男主说一句新的话（如：我对芒果过敏，下周二要去东京出差）…">
+            <button type="submit" class="send-btn" id="sendBtn" data-zh="写入 EverOS" data-en="Remember">写入 EverOS</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT: EverOS Relationship Memory X-Ray Panel -->
+    <aside class="xray" aria-label="EverOS Relationship Memory Inspector">
+      <div class="xray-head">
+        <div class="xray-title-row">
+          <span class="mono xray-kicker">EVEROS RELATIONSHIP VAULT</span>
+          <div class="xray-badges">
+            <span class="badge mono" id="latencyBadge">hybrid · 268 ms</span>
+            <span class="badge is-ok mono" id="leakBadge">0 LEAKS</span>
+          </div>
+        </div>
+        <div class="scope-bar mono" id="scopeBar"></div>
+      </div>
+
+      <div class="xray-body">
+        <section class="mem-section">
+          <div class="sec-head">
+            <span class="sec-title" data-zh="玩家画像 & 偏好演化" data-en="Player Profile & Preference Evolution">玩家画像 &amp; 偏好演化</span>
+            <span class="sec-sub mono">OME REFLECTION</span>
+          </div>
+          <div class="mem-list" id="profileList"></div>
+        </section>
+
+        <section class="mem-section">
+          <div class="sec-head">
+            <span class="sec-title" data-zh="共同经历 & 情绪锚点" data-en="Shared Episodes & Emotion Anchors">共同经历 &amp; 情绪锚点</span>
+            <span class="sec-sub mono">EPISODIC MEMORY</span>
+          </div>
+          <div class="mem-list" id="episodicList"></div>
+        </section>
+
+        <section class="mem-section">
+          <div class="sec-head">
+            <span class="sec-title" data-zh="未来事件 & 主动触达队列" data-en="Future Events & Proactive Queue">未来事件 &amp; 主动触达队列</span>
+            <span class="sec-sub mono">PROACTIVE TRIGGER</span>
+          </div>
+          <div class="mem-list" id="proactiveList"></div>
+        </section>
+
+        <section class="isolation-card" id="isolationCard">
+          <div class="iso-left">
+            <span class="iso-lock mono">ISOLATION GUARD · project_id</span>
+            <p class="iso-text" id="isolationText"></p>
+          </div>
+          <button type="button" class="iso-btn" id="isolationSwitchBtn"></button>
+        </section>
+      </div>
+
+      <div class="xray-foot">
+        <button type="button" class="cta-primary" id="footCompare" data-zh="对比普通 RAG · 看为什么不翻车" data-en="Compare vs Plain RAG">对比普通 RAG · 看为什么不翻车</button>
+        <div class="foot-secondary">
+          <button type="button" class="cta-ghost" id="replayBtn" data-zh="重播 4 幕" data-en="Replay 01→04">重播 4 幕</button>
+          <button type="button" class="cta-ghost" id="footArch" data-zh="API & 接入代码" data-en="API & Backend">API &amp; 接入代码</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal: Compare Stateless / Plain RAG vs EverOS -->
+  <dialog class="modal is-wide" id="compareDialog">
+    <div class="modal-head">
+      <div>
+        <span class="mono modal-kicker">OOC &amp; LEAK AUDIT</span>
+        <h2 id="compareTitle" data-zh="为什么普通向量库 RAG 在乙女游戏里一定会翻车？" data-en="Why Plain Vector RAG Breaks Immersion in Otome Games">为什么普通向量库 RAG 在乙女游戏里一定会翻车？</h2>
+      </div>
+      <button type="button" class="close-btn" data-close="compareDialog" aria-label="Close">✕</button>
+    </div>
+    <p class="modal-sub" id="compareQuestion"></p>
+    <div class="compare-grid" id="compareGrid"></div>
+  </dialog>
+
+  <!-- Modal: Three-Layer Game Architecture + Real EverOS v2 API Trace -->
+  <dialog class="modal is-wide" id="archDialog">
+    <div class="modal-head">
+      <div>
+        <span class="mono modal-kicker">PRODUCTION GAME INTEGRATION</span>
+        <h2 data-zh="三层解耦接入架构 & EverOS v2 实机请求" data-en="Three-Layer Game Architecture & EverOS v2 API">三层解耦接入架构 &amp; EverOS v2 实机请求</h2>
+      </div>
+      <button type="button" class="close-btn" data-close="archDialog" aria-label="Close">✕</button>
+    </div>
+
+    <div class="arch-layers">
+      <div class="arch-box">
+        <span class="mono arch-idx">LAYER 01 · EXISTING GAME DB</span>
+        <h3 data-zh="游戏状态层（保持原引擎不动）" data-en="Game State Layer (Existing DB)">游戏状态层（保持原引擎不动）</h3>
+        <p data-zh="章节进度、好感度数值、背包道具、付费卡面等确定性数据继续由游戏服务端 MySQL / Redis 管理。" data-en="Deterministic state — chapter progress, affection points, inventory, gacha cards — stays in your existing game DB."></p>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box is-everos">
+        <span class="mono arch-idx">LAYER 02 · EVEROS MEMORY</span>
+        <h3 data-zh="长期关系记忆层（EverOS）" data-en="Relationship Memory Layer (EverOS)">长期关系记忆层（EverOS）</h3>
+        <p data-zh="按 app_id / project_id(4位男主) / user_id(玩家) 隔离沉淀画像、共同经历、OME 偏好淘汰与未来事件，~270ms Hybrid 实时召回。" data-en="Per-character & per-player isolated profiles, episodes, OME preference deprecation, and future-event queues recalled in ~270ms."></p>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box">
+        <span class="mono arch-idx">LAYER 03 · NARRATIVE LLM</span>
+        <h3 data-zh="可控剧情生成层" data-en="Controlled Narrative Layer">可控剧情生成层</h3>
+        <p data-zh="将 EverOS 召回的权威记忆片段与人设卡拼入 Prompt，生成千人千面的章节对白、道具反馈与定时主动触达消息。" data-en="Injects verified EverOS memories + persona rules into the LLM to generate divergent chapter dialogue and proactive check-ins."></p>
+      </div>
+    </div>
+
+    <div class="api-tabs" id="apiTabs">
+      <button type="button" class="api-tab" data-step="add" aria-pressed="false">1. Write (/memory/add)</button>
+      <button type="button" class="api-tab" data-step="flush" aria-pressed="false">2. Reflect (/memory/flush)</button>
+      <button type="button" class="api-tab" data-step="search" aria-pressed="true">3. Hybrid Recall (/memory/search)</button>
+    </div>
+    <pre class="api-pre mono" id="apiTrace"></pre>
+
+    <div class="local-cmd">
+      <span data-zh="本地连接真实 EverOS 服务实测（只需 2 条命令）：" data-en="Run locally against a real EverOS server (2 commands):">本地连接真实 EverOS 服务实测（只需 2 条命令）：</span>
+      <code class="mono">everos server start &amp;&amp; python3 examples/otome-companion/scripts/run_otome_companion.py --serve</code>
+    </div>
+  </dialog>
+</body>
+</html>
