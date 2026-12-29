@@ -56,7 +56,7 @@
   ];
 
   // Version query string busts stale browser/CDN image, audio & video caches on updates
-  const ASSET_VER = "v9";
+  const ASSET_VER = "v10";
 
   const CHARACTERS = {
     shenyan: {
