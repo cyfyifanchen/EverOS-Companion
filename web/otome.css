@@ -491,15 +491,25 @@ h1, h2, h3, p { margin: 0; }
   bottom: 78px;
   transform: translateX(-50%);
   z-index: 18;
-  width: min(680px, calc(100vw - 32px));
+  width: min(660px, calc(100vw - 32px));
   padding: 15px 18px 14px;
   border-radius: 16px;
-  background: rgba(8, 10, 18, 0.78);
+  background: rgba(8, 10, 18, 0.80);
   border: 1px solid var(--line-strong);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   animation: sheetRise 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 1080px) {
+  body.has-memory-open .story-sheet {
+    left: calc((100vw - 456px) / 2);
+    width: min(640px, calc(100vw - 488px));
+  }
+  body.has-memory-open .hud-dock {
+    left: calc((100vw - 456px) / 2);
+  }
 }
 @keyframes sheetRise {
   from { opacity: 0; transform: translate(-50%, 10px); }
@@ -706,16 +716,17 @@ h1, h2, h3, p { margin: 0; }
   top: 58px;
   right: 18px;
   bottom: 24px;
-  width: min(420px, calc(100vw - 32px));
+  width: min(424px, calc(100vw - 32px));
   z-index: 22;
   border-radius: 16px;
-  background: rgba(10, 12, 21, 0.86);
+  background: rgba(10, 12, 21, 0.88);
   border: 1px solid var(--line-strong);
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   animation: drawerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -730,6 +741,7 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 .xray-title-row {
   display: flex;
@@ -789,7 +801,7 @@ h1, h2, h3, p { margin: 0; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 .seg {
   display: inline-flex;
@@ -798,6 +810,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 999px;
   background: rgba(5, 6, 11, 0.72);
   border: 1px solid var(--line);
+  flex: none;
 }
 .seg-btn {
   padding: 3.5px 9px;
@@ -812,6 +825,10 @@ h1, h2, h3, p { margin: 0; }
 .voice-cast {
   font-size: 10px;
   color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scope-bar {
@@ -823,16 +840,19 @@ h1, h2, h3, p { margin: 0; }
   color: var(--silver);
   overflow-x: auto;
   white-space: nowrap;
+  max-width: 100%;
 }
 .scope-bar em { font-style: normal; color: var(--accent-bright); }
 
 .xray-body {
   padding: 12px 15px;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 11px;
   min-height: 0;
+  min-width: 0;
 }
 .mem-section { display: flex; flex-direction: column; gap: 6px; }
 .sec-head {

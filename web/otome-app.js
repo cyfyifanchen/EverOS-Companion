@@ -16,6 +16,17 @@
     return B.CHARACTERS[c] ? c : "shenyan";
   }
 
+  function resolveInitialOpen() {
+    const raw = (new URLSearchParams(location.search).get("open") || "").toLowerCase();
+    const parts = new Set(raw.split(",").filter(Boolean));
+    return {
+      story: parts.has("story"),
+      memory: parts.has("memory"),
+    };
+  }
+
+  const initialOpen = resolveInitialOpen();
+
   const state = {
     lang: resolveInitialLang(),
     charId: resolveInitialChar(),
@@ -28,8 +39,8 @@
     autoVoice: false,
     replayTimer: null,
     // Minimalist fullscreen defaults: dialogue & preference/memory panels start HIDDEN
-    showStory: false,
-    showMemory: false,
+    showStory: initialOpen.story,
+    showMemory: initialOpen.memory,
     petClickIdx: 0,
   };
 
@@ -431,6 +442,7 @@
 
     if (storySheet) storySheet.hidden = !state.showStory;
     if (memoryDrawer) memoryDrawer.hidden = !state.showMemory;
+    document.body.classList.toggle("has-memory-open", state.showMemory);
     if (storyBtn) storyBtn.setAttribute("aria-expanded", String(state.showStory));
     if (memoryBtn) memoryBtn.setAttribute("aria-expanded", String(state.showMemory));
   }
