@@ -84,7 +84,7 @@
       nativeLang: "zh",
       accentTag: { zh: "中文", en: "CN" },
       pillLabel: { zh: "顾淮 · 中文", en: "Gu Huai · CN" },
-      voiceBadge: { zh: "顾淮 · 磁性深情男低音 (中文)", en: "Gu Huai · Magnetic Mandarin Baritone" },
+      voiceBadge: { zh: "顾淮 · 清润磁性男声 (中文)", en: "Gu Huai · Warm Mandarin Voice" },
       name: { zh: "顾淮", en: "Gu Huai" },
       role: { zh: "神经外科医生", en: "Neurosurgeon" },
       bond: { zh: "信任阶段 Lv.4", en: "Bond Lv.4" },
@@ -161,46 +161,28 @@
     },
   };
 
+  // Version query string busts stale browser/CDN audio & video caches on updates
+  const ASSET_VER = "v7";
+
   // Every character maps 1-to-1 to its dedicated audio folder:
   // web/audio/chars/{charId}_{playerId}_act{0..3}.mp3 & {charId}_{playerId}_push.mp3
   function getVoiceClipUrl(charId, playerId, actId, kind = "dialogue") {
     const c = CHARACTERS[charId] ? charId : "shenyan";
     const p = PLAYERS[playerId] ? playerId : "linwan";
     const suffix = kind === "push" ? "push" : `act${actId}`;
-    return `web/audio/chars/${c}_${p}_${suffix}.mp3`;
+    return `web/audio/chars/${c}_${p}_${suffix}.mp3?v=${ASSET_VER}`;
   }
 
-  // Living portrait video manifests (seamless idle loops + JoyVASA lip-sync MP4s)
+  // Living CG idle breathing & natural blinking loops (zero uncanny mouth warping)
   const LIVE_IDLE_VIDEOS = new Set(["shenyan", "guhuai", "julian", "liam"]);
-  const LIVE_TALK_VIDEOS = new Set([
-    "shenyan_linwan_act3",
-    "guhuai_linwan_act3",
-    "julian_linwan_act3",
-    "liam_linwan_act3",
-  ]);
 
   function getIdleVideoUrl(charId) {
     const c = CHARACTERS[charId] ? charId : "shenyan";
-    return `web/video/${c}_idle.mp4`;
+    return `web/video/${c}_idle.mp4?v=${ASSET_VER}`;
   }
 
   function hasIdleVideo(charId) {
     return LIVE_IDLE_VIDEOS.has(charId);
-  }
-
-  function getTalkVideoKey(charId, playerId, actId, kind = "dialogue") {
-    const c = CHARACTERS[charId] ? charId : "shenyan";
-    const p = PLAYERS[playerId] ? playerId : "linwan";
-    const suffix = kind === "push" ? "push" : `act${actId}`;
-    return `${c}_${p}_${suffix}`;
-  }
-
-  function getTalkVideoUrl(charId, playerId, actId, kind = "dialogue") {
-    return `web/video/${getTalkVideoKey(charId, playerId, actId, kind)}.mp4`;
-  }
-
-  function hasTalkVideo(charId, playerId, actId, kind = "dialogue") {
-    return LIVE_TALK_VIDEOS.has(getTalkVideoKey(charId, playerId, actId, kind));
   }
 
   const BASE_MEMORIES = {
@@ -1253,14 +1235,11 @@
     ACTS,
     CHARACTERS,
     PLAYERS,
+    ASSET_VER,
     LIVE_IDLE_VIDEOS,
-    LIVE_TALK_VIDEOS,
     getVoiceClipUrl,
     getIdleVideoUrl,
     hasIdleVideo,
-    getTalkVideoKey,
-    getTalkVideoUrl,
-    hasTalkVideo,
     getScopedMemories,
     extractLiveMemory,
     buildSceneView,

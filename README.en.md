@@ -6,11 +6,11 @@
 
 A production reference showcase demonstrating **[EverOS](https://github.com/EverMind-AI/EverOS) Relationship Memory** for companion otome games. Built as a zero-dependency interactive cinema stage plus a live Python proxy to EverOS v2, it demonstrates six production capabilities game studios need:
 
-1. **Living Portraits + Neural Lip-Sync + 1-to-1 Voice Casting (`FasterLivePortrait-MLX + JoyVASA` + 40 MP3 Clips)**: Every male lead breathes and blinks continuously in seamless idle loops with 2.5D pointer parallax and rising cup steam; clicking **Play Voice** triggers frame-synced neural talking-head lip-sync locked to the Web Audio clock:
-   - **Shen Yan (Architect · `char_shenyan`)**: Warm healing Mandarin baritone (`Qwen3-TTS ryan`)
-   - **Gu Huai (Neurosurgeon · `char_guhuai`)**: Magnetic restrained Mandarin baritone (`Qwen3-TTS VoiceDesign`)
+1. **Living CG Portraits + Voice-Reactive Aura + 1-to-1 Voice Casting (`LivePortrait-MLX` Idle Loops + 40 MP3 Clips)**: Follows the refined 2.5D otome CG standard — seamless continuous breathing, natural blinking, 2.5D pointer parallax, rising cup steam, and gentle cinematic lean-in + warm rim glow synced to Web Audio energy (zero uncanny mouth-warping):
+   - **Shen Yan (Architect · `char_shenyan`)**: Warm healing Mandarin baritone (`Qwen3-TTS CustomVoice ryan`)
+   - **Gu Huai (Neurosurgeon · `char_guhuai`)**: Clean, tender Mandarin voice (`Qwen3-TTS CustomVoice aiden`)
    - **Julian Vance (London Cellist · `char_julian`)**: Velvety London British RP baritone (`Qwen3-TTS VoiceDesign`)
-   - **Liam Brooks (NYC Film Composer · `char_liam`)**: Tender American voice (`Qwen3-TTS ryan EN`)
+   - **Liam Brooks (NYC Film Composer · `char_liam`)**: Tender American voice (`Qwen3-TTS CustomVoice ryan EN`)
 2. **Divergent Chapter Feedback**: In Chapter 08 (*Rainy Corridor*), switching between Player A (`Lin Wan`) and Player B (`Su Nian`) dynamically transforms dialogue, props, and emotional cues via ~260ms hybrid recall.
 3. **Strict 4-Lead Isolation (`0 leaks`)**: Scoped by `app_id + project_id(character) + user_id(player)` so secrets shared with one lead never leak into the other three vaults.
 4. **Preference Evolution (`deprecated_by`)**: OME Reflection automatically deprecates stale habits (iced Americano → warm oat latte, strong breakfast tea → decaf Earl Grey, cold brew → sea-salt spiced cocoa), preventing plain-RAG OOC blunders.

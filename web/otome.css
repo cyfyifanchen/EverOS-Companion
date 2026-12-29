@@ -195,14 +195,18 @@ h1, h2, h3, p { margin: 0; }
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  --voice-level: 0;
 }
 .portrait-media {
   position: absolute;
   inset: 0;
   transform: scale(1.022);
-  transform-origin: center center;
+  transform-origin: 62% 28%;
   will-change: transform;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.portrait-media.is-speaking {
+  transform: scale(1.042);
 }
 .portrait-img,
 .portrait-video {
@@ -223,11 +227,20 @@ h1, h2, h3, p { margin: 0; }
 .portrait-video {
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transition: opacity 0.34s ease;
 }
 .portrait-video.is-idle { z-index: 1; }
-.portrait-video.is-talk { z-index: 2; transition: opacity 0.18s ease; }
 .portrait-video.is-ready { opacity: 1; }
+.voice-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 52% at 62% 38%, var(--accent-glow) 0%, transparent 72%);
+  opacity: calc(0.08 + var(--voice-level, 0) * 0.55);
+  transition: opacity 0.18s linear;
+  mix-blend-mode: screen;
+}
 .rain-canvas {
   position: absolute;
   inset: 0;

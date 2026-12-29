@@ -17,6 +17,7 @@
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let accent = "warm";
+    let voiceLevel = 0;
     let w = 0, h = 0, dpr = 1, raf = 0;
 
     const drops = Array.from({ length: 42 }, (_, i) => ({
@@ -59,7 +60,8 @@
       const t = now * 0.001;
       const pal = PALETTES[accent] || PALETTES.warm;
 
-      // Soft nocturnal rain bokeh orbs
+      // Soft nocturnal rain bokeh orbs (subtly warm & breathe with his voice)
+      const voiceBoost = 1 + voiceLevel * 0.45;
       for (const b of bokeh) {
         const pulse = 0.72 + 0.28 * Math.sin(t * 0.65 + b.phase);
         const cx = b.x * w;
@@ -67,7 +69,7 @@
         const rad = b.r * dpr;
         const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
         const rgb = b.primary ? pal.a : pal.b;
-        grad.addColorStop(0, `rgba(${rgb}, ${(0.075 * pulse).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(${rgb}, ${(0.075 * pulse * voiceBoost).toFixed(3)})`);
         grad.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -131,6 +133,9 @@
       setAccent(next) {
         accent = PALETTES[next] ? next : "warm";
         if (reduced.matches) draw(performance.now());
+      },
+      setSpeakingLevel(lvl) {
+        voiceLevel = Math.max(0, Math.min(1, Number(lvl) || 0));
       },
       stop() {
         cancelAnimationFrame(raf);

@@ -89,21 +89,24 @@ test("RAG comparison highlights OOC and leak failures vs EverOS across all 4 lea
 
 test("1-to-1 face-to-voice casting maps all 4 leads cleanly to 40 MP3 clips and 4 WebP portraits", () => {
   const root = path.resolve(__dirname, "..");
+  const stripQuery = (u) => String(u).split("?")[0];
   let checked = 0;
 
   for (const [charId, char] of Object.entries(B.CHARACTERS)) {
-    const imgStat = fs.statSync(path.join(root, char.portrait));
+    const imgStat = fs.statSync(path.join(root, stripQuery(char.portrait)));
     assert.ok(imgStat.size > 15000, `${char.portrait} should be a valid WebP portrait`);
 
     for (const playerId of ["linwan", "sunian"]) {
       for (let actId = 0; actId < 4; actId++) {
         const rel = B.getVoiceClipUrl(charId, playerId, actId, "dialogue");
-        const stat = fs.statSync(path.join(root, rel));
+        assert.match(rel, /\?v=/, "voice clip URLs should include a cache-busting version query");
+        const stat = fs.statSync(path.join(root, stripQuery(rel)));
         assert.ok(stat.size > 4000, `${rel} should be non-empty MP3`);
         checked += 1;
       }
       const pushRel = B.getVoiceClipUrl(charId, playerId, 2, "push");
-      const pushStat = fs.statSync(path.join(root, pushRel));
+      assert.match(pushRel, /\?v=/);
+      const pushStat = fs.statSync(path.join(root, stripQuery(pushRel)));
       assert.ok(pushStat.size > 4000, `${pushRel} should be non-empty MP3`);
       checked += 1;
     }
@@ -111,15 +114,14 @@ test("1-to-1 face-to-voice casting maps all 4 leads cleanly to 40 MP3 clips and 
   assert.equal(checked, 40);
 });
 
-test("living portrait idle loops and flagship JoyVASA lip-sync MP4s exist for all 4 leads", () => {
+test("living CG seamless breathing & blinking idle MP4 loops exist for all 4 leads", () => {
   const root = path.resolve(__dirname, "..");
+  const stripQuery = (u) => String(u).split("?")[0];
   for (const charId of ["shenyan", "guhuai", "julian", "liam"]) {
     assert.ok(B.hasIdleVideo(charId), `${charId} idle video should be enabled`);
-    const idleStat = fs.statSync(path.join(root, B.getIdleVideoUrl(charId)));
+    const url = B.getIdleVideoUrl(charId);
+    assert.match(url, /\?v=/);
+    const idleStat = fs.statSync(path.join(root, stripQuery(url)));
     assert.ok(idleStat.size > 50000, `${charId}_idle.mp4 should be non-empty MP4`);
-
-    assert.ok(B.hasTalkVideo(charId, "linwan", 3, "dialogue"), `${charId} Chapter 08 lip-sync video should be enabled`);
-    const talkStat = fs.statSync(path.join(root, B.getTalkVideoUrl(charId, "linwan", 3, "dialogue")));
-    assert.ok(talkStat.size > 100000, `${charId}_linwan_act3.mp4 should be non-empty MP4`);
   }
 });

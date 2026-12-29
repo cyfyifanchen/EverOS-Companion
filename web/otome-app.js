@@ -48,26 +48,41 @@
   let spectrumRaf = 0;
   let playingKind = null; // "dialogue" | "push" | null
   let audioToken = 0;
-  let audioStartTime = 0;
-  let activeTalkUrl = null;
+  let smoothedLevel = 0;
+  let pointerX = 0;
+  let pointerY = 0;
   const bufferCache = new Map();
 
   const audioDebug = (window.__otomeAudioDebug = {
     engine: "idle",
     state: "idle",
     url: null,
-    videoUrl: null,
-    lipSyncActive: false,
     duration: 0,
     peakLevel: 0,
     playCount: 0,
     error: null,
   });
 
-  // Living portrait video elements (seamless idle loop + neural lip-sync talk video)
+  // Living CG idle portrait video + cinematic speaking lean-in & voice aura
   const idleVideo = $("#idleVideo");
-  const talkVideo = $("#talkVideo");
   const portraitMedia = $("#portraitMedia");
+  const portraitWrap = $("#portraitWrap");
+
+  function applyPortraitTransform() {
+    if (!portraitMedia) return;
+    const isSpeaking = Boolean(playingKind);
+    const scale = isSpeaking ? 1.042 : 1.022;
+    portraitMedia.style.transform =
+      `scale(${scale}) translate3d(${(-pointerX * 5).toFixed(2)}px, ${(-pointerY * 3).toFixed(2)}px, 0)`;
+  }
+
+  function setSpeakingAura(level) {
+    smoothedLevel = smoothedLevel * 0.8 + level * 0.2;
+    if (portraitWrap) {
+      portraitWrap.style.setProperty("--voice-level", smoothedLevel.toFixed(3));
+    }
+    rain?.setSpeakingLevel?.(smoothedLevel);
+  }
 
   function syncIdleVideo(charId) {
     if (!idleVideo) return;
@@ -100,78 +115,23 @@
     };
   }
 
-  function preloadTalkVideo(charId, playerId, actId, kind = "dialogue") {
-    if (!talkVideo || playingKind) return;
-    if (!B.hasTalkVideo || !B.hasTalkVideo(charId, playerId, actId, kind)) return;
-    const url = B.getTalkVideoUrl(charId, playerId, actId, kind);
-    if (talkVideo.dataset.src === url) return;
-    talkVideo.dataset.src = url;
-    talkVideo.src = url;
-    talkVideo.preload = "auto";
-    talkVideo.load();
-  }
-
-  function startTalkVideo(url, token) {
-    if (!talkVideo || !url) return;
-    activeTalkUrl = url;
-    audioDebug.videoUrl = url;
-    if (talkVideo.dataset.src !== url) {
-      talkVideo.dataset.src = url;
-      talkVideo.src = url;
-      talkVideo.load();
-    }
-    const begin = () => {
-      if (token !== audioToken || activeTalkUrl !== url) return;
-      try {
-        talkVideo.currentTime = audioCtx ? Math.max(0, audioCtx.currentTime - audioStartTime) : 0;
-      } catch (_) {}
-      talkVideo.play().then(() => {
-        if (token !== audioToken || activeTalkUrl !== url) return;
-        talkVideo.classList.add("is-ready");
-        audioDebug.lipSyncActive = true;
-        syncLiveBadge();
-      }).catch(() => {});
-    };
-    talkVideo.oncanplay = begin;
-    talkVideo.onerror = () => {
-      talkVideo.classList.remove("is-ready");
-      audioDebug.lipSyncActive = false;
-      syncLiveBadge();
-    };
-    if (talkVideo.readyState >= 2) begin();
-  }
-
-  function stopTalkVideo() {
-    activeTalkUrl = null;
-    audioDebug.lipSyncActive = false;
-    if (talkVideo) {
-      talkVideo.oncanplay = null;
-      talkVideo.classList.remove("is-ready");
-      try { talkVideo.pause(); } catch (_) {}
-    }
-    syncLiveBadge();
-  }
-
   function syncLiveBadge() {
     const badge = $("#livePortraitBadge");
     if (!badge) return;
-    const hasTalk = B.hasTalkVideo && B.hasTalkVideo(state.charId, state.playerId, state.actId, "dialogue");
     const hasIdle = B.hasIdleVideo && B.hasIdleVideo(state.charId);
-    if (audioDebug.lipSyncActive) {
+    if (playingKind) {
       badge.hidden = false;
       badge.classList.add("is-speaking");
-      badge.textContent = t("实时口型同步", "LIP-SYNC LIVE");
-    } else if (hasTalk) {
-      badge.hidden = false;
-      badge.classList.remove("is-speaking");
-      badge.textContent = t("动态口型", "LIVE LIP-SYNC");
+      badge.textContent = t("轻声陪伴中", "SPEAKING");
     } else if (hasIdle) {
       badge.hidden = false;
       badge.classList.remove("is-speaking");
-      badge.textContent = t("动态立绘", "LIVE PORTRAIT");
+      badge.textContent = t("动态立绘", "LIVE CG");
     } else {
       badge.hidden = true;
     }
+    portraitMedia?.classList.toggle("is-speaking", Boolean(playingKind));
+    applyPortraitTransform();
   }
 
   function setVoiceStatus(msg, isErr = false) {
@@ -205,6 +165,9 @@
   function resetWaveBars() {
     cancelAnimationFrame(spectrumRaf);
     spectrumRaf = 0;
+    smoothedLevel = 0;
+    if (portraitWrap) portraitWrap.style.setProperty("--voice-level", "0");
+    rain?.setSpeakingLevel?.(0);
     const bar = $("#voiceBar");
     bar?.classList.remove("is-live-spectrum");
     $$("#voiceWave i").forEach((node) => {
@@ -213,33 +176,36 @@
     });
   }
 
-  function startSpectrumLoop(analyser, token) {
+  function startSpectrumLoop(analyser, token, updateBars = true) {
     const bars = $$("#voiceWave i");
     const voiceBar = $("#voiceBar");
-    if (!analyser || !bars.length) return;
+    if (!analyser) return;
     const bins = new Uint8Array(analyser.frequencyBinCount);
-    voiceBar?.classList.add("is-live-spectrum");
+    if (updateBars && bars.length) voiceBar?.classList.add("is-live-spectrum");
 
     function tick() {
       if (token !== audioToken || !activeAnalyser) return;
       analyser.getByteFrequencyData(bins);
       let framePeak = 0;
-      for (let i = 0; i < bars.length; i++) {
-        const idx = Math.min(bins.length - 1, Math.floor((i / bars.length) * (bins.length * 0.72)));
-        const val = bins[idx] || 0;
-        if (val > framePeak) framePeak = val;
-        const h = Math.max(4, Math.min(16, 4 + Math.round((val / 255) * 14)));
-        bars[i].style.height = `${h}px`;
-        bars[i].style.opacity = (0.55 + (val / 255) * 0.45).toFixed(2);
+      let sum = 0;
+      const count = Math.max(1, Math.floor(bins.length * 0.72));
+      for (let i = 0; i < count; i++) sum += bins[i] || 0;
+      const normEnergy = Math.min(1, (sum / (count * 150)));
+      setSpeakingAura(normEnergy);
+
+      if (updateBars && bars.length) {
+        for (let i = 0; i < bars.length; i++) {
+          const idx = Math.min(bins.length - 1, Math.floor((i / bars.length) * count));
+          const val = bins[idx] || 0;
+          if (val > framePeak) framePeak = val;
+          const h = Math.max(4, Math.min(16, 4 + Math.round((val / 255) * 14)));
+          bars[i].style.height = `${h}px`;
+          bars[i].style.opacity = (0.55 + (val / 255) * 0.45).toFixed(2);
+        }
+      } else {
+        framePeak = Math.round(normEnergy * 200);
       }
       if (framePeak > audioDebug.peakLevel) audioDebug.peakLevel = framePeak;
-      // Keep muted talking-head video tightly locked to the Web Audio clock
-      if (activeTalkUrl && talkVideo && !talkVideo.paused && audioCtx && talkVideo.duration) {
-        const expected = Math.max(0, audioCtx.currentTime - audioStartTime);
-        if (expected < talkVideo.duration && Math.abs(talkVideo.currentTime - expected) > 0.14) {
-          try { talkVideo.currentTime = expected; } catch (_) {}
-        }
-      }
       spectrumRaf = requestAnimationFrame(tick);
     }
     spectrumRaf = requestAnimationFrame(tick);
@@ -248,7 +214,6 @@
   function stopVoice() {
     audioToken += 1;
     resetWaveBars();
-    stopTalkVideo();
     if (activeSource) {
       activeSource.onended = null;
       try {
@@ -307,7 +272,7 @@
 
   async function loadAudioBuffer(ctx, url) {
     if (bufferCache.has(url)) return bufferCache.get(url);
-    const res = await fetch(url, { cache: "force-cache" });
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const arr = await res.arrayBuffer();
     // Support both Promise and legacy callback form of decodeAudioData
@@ -369,12 +334,8 @@
 
     const token = ++audioToken;
     const url = B.getVoiceClipUrl(state.charId, state.playerId, state.actId, kind);
-    const talkUrl = B.hasTalkVideo && B.hasTalkVideo(state.charId, state.playerId, state.actId, kind)
-      ? B.getTalkVideoUrl(state.charId, state.playerId, state.actId, kind)
-      : null;
     playingKind = kind;
     audioDebug.url = url;
-    audioDebug.videoUrl = talkUrl;
     audioDebug.error = null;
     audioDebug.peakLevel = 0;
     audioDebug.state = "loading";
@@ -431,16 +392,11 @@
           playingKind = null;
           audioDebug.state = "ended";
           resetWaveBars();
-          stopTalkVideo();
           syncVoiceButtons();
         };
 
-        audioStartTime = ctx.currentTime;
         src.start(0);
-        if (talkUrl) startTalkVideo(talkUrl, token);
-        if (kind === "dialogue") {
-          startSpectrumLoop(analyser, token);
-        }
+        startSpectrumLoop(analyser, token, kind === "dialogue");
       } catch (err) {
         clearTimeout(slowTimer);
         if (token !== audioToken) return;
@@ -604,9 +560,8 @@
       }
     }
 
-    // Living portrait idle video + preload current scene's lip-sync video
+    // Living CG seamless idle breathing & blinking loop
     syncIdleVideo(character.id);
-    preloadTalkVideo(character.id, player.id, act.id, "dialogue");
 
     // Chapter heading & proactive notification
     $("#actKicker").textContent = act.kicker[state.lang];
@@ -894,19 +849,21 @@
 
   window.addEventListener("pagehide", stopVoice);
 
-  // Subtle 2.5D pointer parallax on the living portrait stage
+  // Subtle 2.5D pointer parallax on the living CG stage
   const cinemaEl = $(".cinema");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   if (cinemaEl && portraitMedia && !reducedMotion.matches) {
     cinemaEl.addEventListener("pointermove", (e) => {
       const r = cinemaEl.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      portraitMedia.style.transform = `scale(1.026) translate3d(${(-nx * 5).toFixed(2)}px, ${(-ny * 3).toFixed(2)}px, 0)`;
+      pointerX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      pointerY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      applyPortraitTransform();
     });
     cinemaEl.addEventListener("pointerleave", () => {
-      portraitMedia.style.transform = "scale(1.022) translate3d(0px, 0px, 0)";
+      pointerX = 0;
+      pointerY = 0;
+      applyPortraitTransform();
     });
   }
 
