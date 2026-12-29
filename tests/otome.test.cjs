@@ -125,3 +125,16 @@ test("living CG seamless breathing & blinking idle MP4 loops exist for all 4 lea
     assert.ok(idleStat.size > 15000, `${charId}_idle.mp4 should be non-empty MP4`);
   }
 });
+
+test("every lead pairs with an adorable companion pet and fullscreen UI hides dialogue & memory drawers by default", () => {
+  for (const [charId, char] of Object.entries(B.CHARACTERS)) {
+    assert.ok(char.pet?.name?.zh && char.pet?.name?.en, `${charId} should have bilingual pet name`);
+    assert.ok(char.pet?.breed?.zh && char.pet?.breed?.en, `${charId} should have bilingual pet breed`);
+    assert.ok(char.pet?.reactions?.zh?.length >= 2, `${charId} should have zh pet reactions`);
+    assert.ok(char.pet?.reactions?.en?.length >= 2, `${charId} should have en pet reactions`);
+    assert.ok(typeof char.pet?.hotspot?.x === "number" && typeof char.pet?.hotspot?.y === "number");
+  }
+  const html = fs.readFileSync(path.resolve(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /id="storySheet"[^>]*\bhidden\b/);
+  assert.match(html, /id="memoryDrawer"[^>]*\bhidden\b/);
+});

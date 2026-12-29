@@ -20,26 +20,24 @@
     lang: resolveInitialLang(),
     charId: resolveInitialChar(),
     playerId: "linwan",
-    actId: 3, // Open directly on Act 04 (Chapter 08) for immediate "aha!" impact
+    actId: 3,
     apiStep: "search",
     activeMemId: null,
     customMemories: [],
     liveMode: false,
     autoVoice: false,
     replayTimer: null,
+    // Minimalist fullscreen defaults: dialogue & preference/memory panels start HIDDEN
+    showStory: false,
+    showMemory: false,
+    petClickIdx: 0,
   };
 
   const t = (zh, en) => (state.lang === "en" ? en : zh);
   const rain = window.initRainCanvas ? window.initRainCanvas($("#rainCanvas")) : null;
 
   // ---------------------------------------------------------------------------
-  // Bulletproof Web Audio API Engine (primary) + HTML5 <audio> fallback
-  // - Fetches full MP3 via fetch() + decodes via decodeAudioData() so Safari,
-  //   Chrome, and macOS WKWebView never stall on partial HTTP range streaming.
-  // - Calls AudioContext.resume() synchronously inside click gestures.
-  // - Caches decoded AudioBuffers in memory for 0ms instant replay.
-  // - Drives real-time 12-bar waveform via AnalyserNode & reports telemetry on
-  //   window.__otomeAudioDebug.
+  // Web Audio API Engine (primary) + HTML5 <audio> fallback
   // ---------------------------------------------------------------------------
   let audioCtx = null;
   let activeSource = null;
@@ -51,6 +49,7 @@
   let smoothedLevel = 0;
   let pointerX = 0;
   let pointerY = 0;
+  let petWhisperTimer = null;
   const bufferCache = new Map();
 
   const audioDebug = (window.__otomeAudioDebug = {
@@ -63,7 +62,6 @@
     error: null,
   });
 
-  // Living CG idle portrait video + cinematic speaking lean-in & voice aura
   const idleVideo = $("#idleVideo");
   const portraitMedia = $("#portraitMedia");
   const portraitWrap = $("#portraitWrap");
@@ -71,7 +69,7 @@
   function applyPortraitTransform() {
     if (!portraitMedia) return;
     const isSpeaking = Boolean(playingKind);
-    const scale = isSpeaking ? 1.042 : 1.022;
+    const scale = isSpeaking ? 1.036 : 1.018;
     portraitMedia.style.transform =
       `scale(${scale}) translate3d(${(-pointerX * 5).toFixed(2)}px, ${(-pointerY * 3).toFixed(2)}px, 0)`;
   }
@@ -115,25 +113,6 @@
     };
   }
 
-  function syncLiveBadge() {
-    const badge = $("#livePortraitBadge");
-    if (!badge) return;
-    const hasIdle = B.hasIdleVideo && B.hasIdleVideo(state.charId);
-    if (playingKind) {
-      badge.hidden = false;
-      badge.classList.add("is-speaking");
-      badge.textContent = t("轻声陪伴中", "SPEAKING");
-    } else if (hasIdle) {
-      badge.hidden = false;
-      badge.classList.remove("is-speaking");
-      badge.textContent = t("动态立绘", "LIVE CG");
-    } else {
-      badge.hidden = true;
-    }
-    portraitMedia?.classList.toggle("is-speaking", Boolean(playingKind));
-    applyPortraitTransform();
-  }
-
   function setVoiceStatus(msg, isErr = false) {
     const elStatus = $("#voiceStatus");
     if (!elStatus) return;
@@ -151,13 +130,9 @@
   function ensureAudioContext() {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return null;
-    if (!audioCtx) {
-      audioCtx = new Ctor();
-    }
+    if (!audioCtx) audioCtx = new Ctor();
     if (audioCtx.state === "suspended") {
-      try {
-        audioCtx.resume();
-      } catch (_) {}
+      try { audioCtx.resume(); } catch (_) {}
     }
     return audioCtx;
   }
@@ -168,8 +143,7 @@
     smoothedLevel = 0;
     if (portraitWrap) portraitWrap.style.setProperty("--voice-level", "0");
     rain?.setSpeakingLevel?.(0);
-    const bar = $("#voiceBar");
-    bar?.classList.remove("is-live-spectrum");
+    $("#voiceBar")?.classList.remove("is-live-spectrum");
     $$("#voiceWave i").forEach((node) => {
       node.style.height = "";
       node.style.opacity = "";
@@ -190,7 +164,7 @@
       let sum = 0;
       const count = Math.max(1, Math.floor(bins.length * 0.72));
       for (let i = 0; i < count; i++) sum += bins[i] || 0;
-      const normEnergy = Math.min(1, (sum / (count * 150)));
+      const normEnergy = Math.min(1, sum / (count * 150));
       setSpeakingAura(normEnergy);
 
       if (updateBars && bars.length) {
@@ -198,7 +172,7 @@
           const idx = Math.min(bins.length - 1, Math.floor((i / bars.length) * count));
           const val = bins[idx] || 0;
           if (val > framePeak) framePeak = val;
-          const h = Math.max(4, Math.min(16, 4 + Math.round((val / 255) * 14)));
+          const h = Math.max(4, Math.min(13, 4 + Math.round((val / 255) * 10)));
           bars[i].style.height = `${h}px`;
           bars[i].style.opacity = (0.55 + (val / 255) * 0.45).toFixed(2);
         }
@@ -216,20 +190,14 @@
     resetWaveBars();
     if (activeSource) {
       activeSource.onended = null;
-      try {
-        activeSource.stop(0);
-      } catch (_) {}
-      try {
-        activeSource.disconnect();
-      } catch (_) {}
+      try { activeSource.stop(0); } catch (_) {}
+      try { activeSource.disconnect(); } catch (_) {}
       activeSource = null;
     }
     activeAnalyser = null;
     if (fallbackAudio) {
       fallbackAudio.onended = fallbackAudio.onerror = null;
-      try {
-        fallbackAudio.pause();
-      } catch (_) {}
+      try { fallbackAudio.pause(); } catch (_) {}
       fallbackAudio.removeAttribute("src");
       fallbackAudio = null;
     }
@@ -254,20 +222,20 @@
     bar?.classList.toggle("is-playing", isDlg);
     if (playBtn) playBtn.setAttribute("aria-pressed", String(isDlg));
     if (playIcon) playIcon.textContent = isDlg ? "■" : "▶";
-    if (playLabel) playLabel.textContent = isDlg ? t("停止语音", "Stop") : t("听他说", "Play voice");
+    if (playLabel) playLabel.textContent = isDlg ? t("停止", "Stop") : t("听他说", "Voice");
     if (castEl) castEl.textContent = char.voiceBadge[state.lang];
     if (autoBtn) {
       autoBtn.setAttribute("aria-pressed", String(state.autoVoice));
-      autoBtn.textContent = state.autoVoice ? t("自动播音 · 开", "Auto-voice · ON") : t("自动播音", "Auto-voice");
+      autoBtn.textContent = state.autoVoice ? t("自动播音 · 开", "Auto · ON") : t("自动播音", "Auto-voice");
     }
     if (pushBtn) {
       pushBtn.setAttribute("aria-pressed", String(isPush));
       pushBtn.textContent = isPush ? t("■ 停止来信语音", "■ Stop voice note") : t("▶ 听这条主动来信", "▶ Play voice note");
     }
-    if (pushHint) {
-      pushHint.textContent = char.accentTag[state.lang];
-    }
-    syncLiveBadge();
+    if (pushHint) pushHint.textContent = char.accentTag[state.lang];
+
+    portraitMedia?.classList.toggle("is-speaking", Boolean(playingKind));
+    applyPortraitTransform();
   }
 
   async function loadAudioBuffer(ctx, url) {
@@ -275,7 +243,6 @@
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const arr = await res.arrayBuffer();
-    // Support both Promise and legacy callback form of decodeAudioData
     const decoded = await new Promise((resolve, reject) => {
       const p = ctx.decodeAudioData(arr.slice(0), resolve, reject);
       if (p && typeof p.then === "function") p.then(resolve, reject);
@@ -304,7 +271,7 @@
       audioDebug.state = "error";
       fallbackAudio = null;
       playingKind = null;
-      setVoiceStatus(t("语音播放失败", "Playback failed"), true);
+      setVoiceStatus(t("播放失败", "Failed"), true);
       syncVoiceButtons();
     };
     audio.onloadedmetadata = () => {
@@ -322,7 +289,7 @@
       audioDebug.state = "blocked";
       fallbackAudio = null;
       playingKind = null;
-      setVoiceStatus(t("浏览器拦截了播放，请再点一次", "Click again to allow audio"), true);
+      setVoiceStatus(t("请再点一次", "Click again"), true);
       syncVoiceButtons();
     });
   }
@@ -341,7 +308,6 @@
     audioDebug.state = "loading";
     syncVoiceButtons();
 
-    // Must unlock/resume AudioContext synchronously inside user click handler
     const ctx = ensureAudioContext();
     if (!ctx) {
       playViaHtmlAudio(url, token);
@@ -350,15 +316,13 @@
 
     const slowTimer = setTimeout(() => {
       if (token === audioToken && audioDebug.state === "loading") {
-        setVoiceStatus(t("语音加载中…", "Loading…"));
+        setVoiceStatus(t("加载中…", "Loading…"));
       }
-    }, 140);
+    }, 160);
 
     (async () => {
       try {
-        if (ctx.state === "suspended") {
-          await ctx.resume();
-        }
+        if (ctx.state === "suspended") await ctx.resume();
         const buffer = await loadAudioBuffer(ctx, url);
         if (token !== audioToken) return;
         clearTimeout(slowTimer);
@@ -406,6 +370,71 @@
     })();
   }
 
+  // ---------------------------------------------------------------------------
+  // Adorable Pet Whisper & Sparkle Micro-Interaction
+  // ---------------------------------------------------------------------------
+  function triggerPetReaction() {
+    const char = B.CHARACTERS[state.charId];
+    if (!char || !char.pet) return;
+    const lines = char.pet.reactions[state.lang] || [];
+    if (!lines.length) return;
+    const line = lines[state.petClickIdx % lines.length];
+    state.petClickIdx += 1;
+
+    const whisper = $("#petWhisper");
+    const sparkles = $("#petSparkles");
+    if (whisper) {
+      whisper.hidden = false;
+      whisper.textContent = line;
+      whisper.style.animation = "none";
+      void whisper.offsetWidth;
+      whisper.style.animation = "";
+      clearTimeout(petWhisperTimer);
+      petWhisperTimer = setTimeout(() => {
+        whisper.hidden = true;
+      }, 2800);
+    }
+
+    if (sparkles) {
+      sparkles.replaceChildren();
+      const offsets = [
+        { dx: -26, dy: -46, delay: 0 },
+        { dx: 4, dy: -62, delay: 90 },
+        { dx: 28, dy: -44, delay: 170 },
+        { dx: -10, dy: -52, delay: 230 },
+      ];
+      offsets.forEach(({ dx, dy, delay }) => {
+        const dot = document.createElement("span");
+        dot.className = "pet-spark";
+        dot.style.setProperty("--dx", `${dx}px`);
+        dot.style.setProperty("--dy", `${dy}px`);
+        dot.style.animationDelay = `${delay}ms`;
+        sparkles.append(dot);
+      });
+    }
+  }
+
+  function hidePetWhisper() {
+    clearTimeout(petWhisperTimer);
+    const whisper = $("#petWhisper");
+    if (whisper) whisper.hidden = true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Drawers / Panels Visibility (Minimalist Subtraction)
+  // ---------------------------------------------------------------------------
+  function syncPanels() {
+    const storySheet = $("#storySheet");
+    const memoryDrawer = $("#memoryDrawer");
+    const storyBtn = $("#toggleStoryBtn");
+    const memoryBtn = $("#toggleMemoryBtn");
+
+    if (storySheet) storySheet.hidden = !state.showStory;
+    if (memoryDrawer) memoryDrawer.hidden = !state.showMemory;
+    if (storyBtn) storyBtn.setAttribute("aria-expanded", String(state.showStory));
+    if (memoryBtn) memoryBtn.setAttribute("aria-expanded", String(state.showMemory));
+  }
+
   const PRESETS = {
     zh: [
       "我对芒果过敏，别放芒果",
@@ -436,8 +465,8 @@
   function renderHeader() {
     document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
     document.title = t(
-      "EverOS Companion · 乙女游戏活体关系记忆引擎",
-      "EverOS Companion · Living Relationship Memory for Otome Games"
+      "EverOS Companion · 乙女陪伴与萌宠",
+      "EverOS Companion · Fullscreen Living Companion"
     );
     $$("[data-zh]").forEach((node) => {
       node.textContent = state.lang === "en" ? node.dataset.en : node.dataset.zh;
@@ -445,35 +474,42 @@
     $("#langToggle").textContent = state.lang === "en" ? "中文" : "EN";
 
     const tabs = $("#actTabs");
-    tabs.replaceChildren(
-      ...B.ACTS.map((act) => {
-        const btn = el("button", "act-btn", act.tab[state.lang]);
-        btn.type = "button";
-        btn.setAttribute("aria-pressed", String(act.id === state.actId));
-        btn.onclick = () => {
-          stopReplay();
-          stopVoice();
-          state.actId = act.id;
-          state.apiStep = act.apiStep;
-          render();
-          if (state.autoVoice) playClip("dialogue");
-        };
-        return btn;
-      })
-    );
+    if (tabs) {
+      tabs.replaceChildren(
+        ...B.ACTS.map((act) => {
+          const btn = el("button", "act-btn", act.tab[state.lang]);
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", String(act.id === state.actId));
+          btn.onclick = () => {
+            stopReplay();
+            stopVoice();
+            state.actId = act.id;
+            state.apiStep = act.apiStep;
+            render();
+            if (state.autoVoice) playClip("dialogue");
+          };
+          return btn;
+        })
+      );
+    }
   }
 
   function renderSwitchers() {
     const charWrap = $("#charSwitcher");
     charWrap.replaceChildren(
       ...Object.values(B.CHARACTERS).map((c) => {
-        const btn = el("button", "seg-btn", c.pillLabel[state.lang]);
+        const btn = el("button", "char-pill");
         btn.type = "button";
         btn.setAttribute("aria-pressed", String(c.id === state.charId));
-        btn.title = `${c.name[state.lang]} · ${c.role[state.lang]}`;
+        btn.title = `${c.name[state.lang]} & ${c.pet.name[state.lang]} (${c.pet.breed[state.lang]})`;
+        btn.append(
+          el("span", "char-pill-name", c.shortName ? c.shortName[state.lang] : c.name[state.lang]),
+          el("span", "char-pill-pet", `· ${c.pet.name[state.lang]}`)
+        );
         btn.onclick = () => {
           stopReplay();
           stopVoice();
+          hidePetWhisper();
           state.charId = c.id;
           state.activeMemId = null;
           render(true);
@@ -484,22 +520,24 @@
     );
 
     const playerWrap = $("#playerSwitcher");
-    playerWrap.replaceChildren(
-      ...Object.values(B.PLAYERS).map((p) => {
-        const btn = el("button", "seg-btn", p.label[state.lang]);
-        btn.type = "button";
-        btn.setAttribute("aria-pressed", String(p.id === state.playerId));
-        btn.onclick = () => {
-          stopReplay();
-          stopVoice();
-          state.playerId = p.id;
-          state.activeMemId = null;
-          render();
-          if (state.autoVoice) playClip("dialogue");
-        };
-        return btn;
-      })
-    );
+    if (playerWrap) {
+      playerWrap.replaceChildren(
+        ...Object.values(B.PLAYERS).map((p) => {
+          const btn = el("button", "seg-btn", p.name[state.lang]);
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", String(p.id === state.playerId));
+          btn.onclick = () => {
+            stopReplay();
+            stopVoice();
+            state.playerId = p.id;
+            state.activeMemId = null;
+            render();
+            if (state.autoVoice) playClip("dialogue");
+          };
+          return btn;
+        })
+      );
+    }
   }
 
   function renderMemCard(m) {
@@ -536,12 +574,34 @@
   function render(portraitChanged = false) {
     renderHeader();
     renderSwitchers();
+    syncPanels();
 
     const view = B.buildSceneView(state.charId, state.playerId, state.actId, state.customMemories);
     const { character, player, act, script, memories } = view;
 
     document.body.dataset.accent = character.accent;
+    document.documentElement.style.setProperty("--focus-pos", character.focusPos || "50% 22%");
+    if (character.pet?.hotspot) {
+      document.documentElement.style.setProperty("--pet-x", `${character.pet.hotspot.x}%`);
+      document.documentElement.style.setProperty("--pet-y", `${character.pet.hotspot.y}%`);
+    }
     rain?.setAccent(character.accent);
+
+    // Update pet button tooltip
+    const patLabel = t(
+      `摸摸${character.pet.name.zh}（${character.pet.breed.zh}）`,
+      `Pet ${character.pet.name.en} (${character.pet.breed.en})`
+    );
+    const petPatBtn = $("#petPatBtn");
+    const petHotspot = $("#petHotspot");
+    if (petPatBtn) {
+      petPatBtn.title = patLabel;
+      petPatBtn.setAttribute("aria-label", patLabel);
+    }
+    if (petHotspot) {
+      petHotspot.title = patLabel;
+      petHotspot.setAttribute("aria-label", patLabel);
+    }
 
     // Portrait smooth swap
     const img = $("#portraitImg");
@@ -551,42 +611,39 @@
         img.classList.add("is-fading");
         setTimeout(() => {
           img.src = targetSrc;
-          img.alt = character.name[state.lang];
+          img.alt = `${character.name[state.lang]} & ${character.pet.name[state.lang]}`;
           img.classList.remove("is-fading");
         }, 140);
       } else {
         img.src = targetSrc;
-        img.alt = character.name[state.lang];
+        img.alt = `${character.name[state.lang]} & ${character.pet.name[state.lang]}`;
       }
     }
 
-    // Living CG seamless idle breathing & blinking loop
     syncIdleVideo(character.id);
 
-    // Chapter heading & proactive notification
-    $("#actKicker").textContent = act.kicker[state.lang];
-    $("#actHeadline").textContent = act.headline[state.lang];
-    $("#sceneNote").textContent = script.sceneNote[state.lang];
-
+    // Proactive push (inside hidden Story sheet)
     const pushCard = $("#proactiveCard");
-    if (script.proactivePush) {
-      pushCard.hidden = false;
-      $("#pushTitle").textContent = script.proactivePush.title[state.lang];
-      $("#pushTime").textContent = script.proactivePush.time[state.lang];
-      $("#pushBody").textContent = script.proactivePush.body;
-      const pushSub = $("#pushSub");
-      const subTxt = character.nativeLang !== state.lang && script.proactivePush.sub
-        ? script.proactivePush.sub[state.lang]
-        : "";
-      pushSub.hidden = !subTxt;
-      pushSub.textContent = subTxt || "";
-    } else {
-      pushCard.hidden = true;
+    if (pushCard) {
+      if (script.proactivePush) {
+        pushCard.hidden = false;
+        $("#pushTitle").textContent = script.proactivePush.title[state.lang];
+        $("#pushTime").textContent = script.proactivePush.time[state.lang];
+        $("#pushBody").textContent = script.proactivePush.body;
+        const pushSub = $("#pushSub");
+        const subTxt = character.nativeLang !== state.lang && script.proactivePush.sub
+          ? script.proactivePush.sub[state.lang]
+          : "";
+        pushSub.hidden = !subTxt;
+        pushSub.textContent = subTxt || "";
+      } else {
+        pushCard.hidden = true;
+      }
     }
 
-    // Dialogue console with native spoken language + optional subtitle in opposite UI lang
+    // Dialogue sheet content
     $("#dlgName").textContent = character.name[state.lang];
-    $("#dlgRole").textContent = character.role[state.lang];
+    $("#dlgRole").textContent = `${character.role[state.lang]} · ${character.pet.name[state.lang]}`;
     $("#dlgBond").textContent = character.bond[state.lang];
     $("#propBadge").textContent = script.propBadge[state.lang];
     $("#dlgTime").textContent = act.timeLabel[state.lang];
@@ -614,7 +671,6 @@
     dlgSub.hidden = !dlgSubText;
     dlgSub.textContent = dlgSubText || "";
 
-    // Quick preset chips & input placeholder
     $("#liveInput").placeholder = t(
       `对${character.name.zh}说一句新的话（如：我对芒果过敏，下周二飞东京出差）…`,
       `Tell ${character.name.en} something new (e.g., allergic to mango, flying to Tokyo Tuesday)…`
@@ -630,7 +686,7 @@
       })
     );
 
-    // Right X-Ray Vault
+    // Memory Drawer content
     $("#latencyBadge").textContent = `hybrid · ${view.latencyMs} ms`;
     $("#leakBadge").textContent = t("0 串台", "0 LEAKS");
     const scope = $("#scopeBar");
@@ -650,7 +706,6 @@
     $("#episodicList").replaceChildren(...byLayer.episodic.map(renderMemCard));
     $("#proactiveList").replaceChildren(...byLayer.proactive.map(renderMemCard));
 
-    // Isolation Guard Card
     const iso = character.isolatedFrom;
     $("#isolationText").textContent = iso.sealedSummary[state.lang];
     const isoBtn = $("#isolationSwitchBtn");
@@ -658,6 +713,7 @@
     isoBtn.onclick = () => {
       stopReplay();
       stopVoice();
+      hidePetWhisper();
       state.charId = iso.otherId;
       render(true);
       if (state.autoVoice) playClip("dialogue");
@@ -761,6 +817,7 @@
     }
     stopVoice();
     state.actId = 0;
+    state.showStory = true;
     render();
     if (state.autoVoice) playClip("dialogue");
     $("#replayBtn").textContent = t("停止重播", "Stop replay");
@@ -776,6 +833,26 @@
   }
 
   // Event wiring
+  $("#toggleStoryBtn").addEventListener("click", () => {
+    state.showStory = !state.showStory;
+    syncPanels();
+  });
+  $("#closeStoryBtn").addEventListener("click", () => {
+    state.showStory = false;
+    syncPanels();
+  });
+  $("#toggleMemoryBtn").addEventListener("click", () => {
+    state.showMemory = !state.showMemory;
+    syncPanels();
+  });
+  $("#closeMemoryBtn").addEventListener("click", () => {
+    state.showMemory = false;
+    syncPanels();
+  });
+
+  $("#petHotspot").addEventListener("click", triggerPetReaction);
+  $("#petPatBtn").addEventListener("click", triggerPetReaction);
+
   $("#langToggle").addEventListener("click", () => {
     state.lang = state.lang === "en" ? "zh" : "en";
     const url = new URL(location.href);
@@ -808,9 +885,7 @@
     renderApiTrace();
     $("#archDialog").showModal();
   };
-  $("#openCompare").addEventListener("click", openCompare);
   $("#footCompare").addEventListener("click", openCompare);
-  $("#openArch").addEventListener("click", openArch);
   $("#footArch").addEventListener("click", openArch);
   $("#replayBtn").addEventListener("click", startReplay);
 
@@ -833,6 +908,15 @@
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     if ($("#compareDialog").open || $("#archDialog").open) return;
+    if (e.key === "Escape") {
+      if (state.showStory || state.showMemory) {
+        state.showStory = false;
+        state.showMemory = false;
+        syncPanels();
+      }
+      hidePetWhisper();
+      return;
+    }
     if (e.key >= "1" && e.key <= "4") {
       stopReplay();
       stopVoice();
@@ -849,7 +933,7 @@
 
   window.addEventListener("pagehide", stopVoice);
 
-  // Subtle 2.5D pointer parallax on the living CG stage
+  // Subtle 2.5D pointer parallax on the fullscreen living CG stage
   const cinemaEl = $(".cinema");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   if (cinemaEl && portraitMedia && !reducedMotion.matches) {

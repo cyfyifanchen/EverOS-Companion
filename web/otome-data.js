@@ -1,11 +1,11 @@
 "use strict";
 
 // EverOS Companion · Living Relationship Memory Engine for Companion Otome Games
-// 4 Distinct Characters = 4 Dedicated Faces & Voices (1-to-1 Voice-to-Face Casting):
-//   1. 沈砚 (Shen Yan)     — Mandarin · Warm Healing Baritone (Qwen3-TTS ryan)
-//   2. 顾淮 (Gu Huai)      — Mandarin · Cool Composed Surgeon (Qwen3-TTS dylan)
-//   3. Julian Vance (UK)  — British English · Velvety London Cellist (en-GB-RyanNeural)
-//   4. Liam Brooks (US)   — American English · Tender Midnight Composer (Qwen3-TTS ryan)
+// 4 Distinct Characters = 4 Dedicated Faces, Voices & Adorable Companion Pets:
+//   1. 沈砚 (Shen Yan)     — Mandarin · Warm Healing Baritone (Qwen3-TTS ryan) + Golden Kitten "团子 / Mochi"
+//   2. 顾淮 (Gu Huai)      — Mandarin · Warm Composed Surgeon (Qwen3-TTS aiden) + Snow Lop Bunny "雪团 / Yuki"
+//   3. Julian Vance (UK)  — British English · Velvety London RP Baritone + Corgi Puppy "Barnaby"
+//   4. Liam Brooks (US)   — American English · Tender Midnight Composer (Qwen3-TTS ryan) + Cream Pomeranian "泡芙 / Puff"
 // Each character owns a strictly isolated EverOS vault (project_id = char_*),
 // diverging across parallel players (user_id = player_*), deprecating stale habits
 // via OME Reflection (deprecated_by), and firing proactive future-event voice notes.
@@ -55,6 +55,9 @@
     },
   ];
 
+  // Version query string busts stale browser/CDN image, audio & video caches on updates
+  const ASSET_VER = "v9";
+
   const CHARACTERS = {
     shenyan: {
       id: "shenyan",
@@ -62,12 +65,31 @@
       nativeLang: "zh",
       accentTag: { zh: "中文", en: "CN" },
       pillLabel: { zh: "沈砚 · 中文", en: "Shen Yan · CN" },
+      shortName: { zh: "沈砚", en: "Shen Yan" },
       voiceBadge: { zh: "沈砚 · 温柔治愈男声 (中文)", en: "Shen Yan · Warm Mandarin Voice" },
       name: { zh: "沈砚", en: "Shen Yan" },
       role: { zh: "建筑设计师", en: "Architect" },
       bond: { zh: "亲密阶段 Lv.6", en: "Bond Lv.6" },
       accent: "warm",
-      portrait: "web/assets/shenyan.webp",
+      focusPos: "50% 22%",
+      portrait: `web/assets/shenyan.webp?v=${ASSET_VER}`,
+      pet: {
+        name: { zh: "团子", en: "Mochi" },
+        breed: { zh: "金渐层小奶猫", en: "Golden Kitten" },
+        hotspot: { x: 54, y: 58 },
+        reactions: {
+          zh: [
+            "团子呼噜呼噜，用毛茸茸的小脑袋蹭了蹭你的指尖",
+            "团子歪着圆脸抖了抖焦糖丝绒蝴蝶结，眼睛亮晶晶的",
+            "团子伸出软乎乎的小爪垫，轻轻搭在沈砚的大衣翻领上",
+          ],
+          en: [
+            "Mochi purrs softly and nudges your fingertips",
+            "Mochi tilts its fluffy head, caramel bow bobbing gently",
+            "Mochi rests a tiny plush paw on Shen Yan's wool lapel",
+          ],
+        },
+      },
       latencyMs: 268,
       isolatedFrom: {
         otherId: "guhuai",
@@ -84,12 +106,31 @@
       nativeLang: "zh",
       accentTag: { zh: "中文", en: "CN" },
       pillLabel: { zh: "顾淮 · 中文", en: "Gu Huai · CN" },
+      shortName: { zh: "顾淮", en: "Gu Huai" },
       voiceBadge: { zh: "顾淮 · 清润磁性男声 (中文)", en: "Gu Huai · Warm Mandarin Voice" },
       name: { zh: "顾淮", en: "Gu Huai" },
       role: { zh: "神经外科医生", en: "Neurosurgeon" },
       bond: { zh: "信任阶段 Lv.4", en: "Bond Lv.4" },
       accent: "cool",
-      portrait: "web/assets/guhuai.webp",
+      focusPos: "58% 20%",
+      portrait: `web/assets/guhuai.webp?v=${ASSET_VER}`,
+      pet: {
+        name: { zh: "雪团", en: "Yuki" },
+        breed: { zh: "垂耳小雪兔", en: "Snow Lop Bunny" },
+        hotspot: { x: 61, y: 57 },
+        reactions: {
+          zh: [
+            "雪团在羊绒围巾里轻轻耸了耸粉红小鼻子",
+            "雪团垂着毛茸茸的长耳朵，安安静静窝在顾淮怀里",
+            "雪团探出软乎乎的小爪爪，小心翼翼碰了碰你的袖口",
+          ],
+          en: [
+            "Yuki twitches its tiny pink nose inside the cashmere scarf",
+            "Yuki curls quietly in Gu Huai's arms with soft floppy ears",
+            "Yuki peeks a fluffy white paw out of the scarf toward you",
+          ],
+        },
+      },
       latencyMs: 254,
       isolatedFrom: {
         otherId: "julian",
@@ -106,12 +147,31 @@
       nativeLang: "en",
       accentTag: { zh: "英式 UK", en: "British UK" },
       pillLabel: { zh: "Julian · 英式", en: "Julian · UK" },
+      shortName: { zh: "Julian", en: "Julian" },
       voiceBadge: { zh: "Julian · 磁性伦敦英音 (British RP)", en: "Julian · Velvety London RP Baritone" },
       name: { zh: "Julian Vance", en: "Julian Vance" },
       role: { zh: "伦敦大提琴家 · 策展人", en: "London Cellist & Curator" },
       bond: { zh: "共鸣阶段 Lv.5", en: "Bond Lv.5" },
       accent: "british",
-      portrait: "web/assets/julian.webp",
+      focusPos: "50% 22%",
+      portrait: `web/assets/julian.webp?v=${ASSET_VER}`,
+      pet: {
+        name: { zh: "Barnaby", en: "Barnaby" },
+        breed: { zh: "伦敦小柯基", en: "London Corgi" },
+        hotspot: { x: 56, y: 65 },
+        reactions: {
+          zh: [
+            "Barnaby 戴着酒红格纹领结，笑眯眯竖起大耳朵看着你",
+            "Barnaby 轻轻摇着短尾巴，把绒毛小爪搭在 Julian 腕表旁",
+            "Barnaby 听见大提琴余音，开心得耳朵一抖一抖的",
+          ],
+          en: [
+            "Barnaby perks up his velvety ears in his tartan bow tie",
+            "Barnaby gives a happy little wag beside Julian's wrist",
+            "Barnaby tilts his head fondly at the warm cello resonance",
+          ],
+        },
+      },
       latencyMs: 261,
       isolatedFrom: {
         otherId: "liam",
@@ -128,12 +188,31 @@
       nativeLang: "en",
       accentTag: { zh: "美式 US", en: "American US" },
       pillLabel: { zh: "Liam · 美式", en: "Liam · US" },
+      shortName: { zh: "Liam", en: "Liam" },
       voiceBadge: { zh: "Liam · 治愈气声美音 (American)", en: "Liam · Warm American Voice" },
       name: { zh: "Liam Brooks", en: "Liam Brooks" },
       role: { zh: "纽约电影配乐师", en: "NYC Film Composer" },
       bond: { zh: "心动阶段 Lv.6", en: "Bond Lv.6" },
       accent: "amber",
-      portrait: "web/assets/liam.webp",
+      focusPos: "50% 22%",
+      portrait: `web/assets/liam.webp?v=${ASSET_VER}`,
+      pet: {
+        name: { zh: "泡芙", en: "Puff" },
+        breed: { zh: "奶油茶杯博美", en: "Cream Pomeranian" },
+        hotspot: { x: 56, y: 68 },
+        reactions: {
+          zh: [
+            "泡芙像一团暖呼呼的奶油棉花糖，圆眼睛亮晶晶地看着你",
+            "泡芙把毛茸茸的小爪爪搭在 Liam 袖口，冲你软萌微笑",
+            "泡芙闻到桌边热饮的香气，开心得毛绒绒晃了晃小脑袋",
+          ],
+          en: [
+            "Puff looks like a warm cream cloud, eyes sparkling brightly",
+            "Puff rests its tiny paws on Liam's cuff with a sunny smile",
+            "Puff gives a tiny fluffy bounce beside the steaming mug",
+          ],
+        },
+      },
       latencyMs: 259,
       isolatedFrom: {
         otherId: "shenyan",
@@ -160,9 +239,6 @@
       label: { zh: "玩家 B · 苏念", en: "Player B · Su Nian" },
     },
   };
-
-  // Version query string busts stale browser/CDN audio & video caches on updates
-  const ASSET_VER = "v8";
 
   // Every character maps 1-to-1 to its dedicated audio folder:
   // web/audio/chars/{charId}_{playerId}_act{0..3}.mp3 & {charId}_{playerId}_push.mp3
