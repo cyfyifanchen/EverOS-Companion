@@ -35,6 +35,7 @@ RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
 
 mimetypes.add_type("audio/mpeg", ".mp3")
 mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("video/mp4", ".mp4")
 
 
 def _post_json(url: str, payload: dict, timeout: float = 30.0) -> tuple[int, dict]:

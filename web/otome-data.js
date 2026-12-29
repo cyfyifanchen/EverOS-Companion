@@ -84,7 +84,7 @@
       nativeLang: "zh",
       accentTag: { zh: "中文", en: "CN" },
       pillLabel: { zh: "顾淮 · 中文", en: "Gu Huai · CN" },
-      voiceBadge: { zh: "顾淮 · 清冷磁性男声 (中文)", en: "Gu Huai · Composed Mandarin Voice" },
+      voiceBadge: { zh: "顾淮 · 磁性深情男低音 (中文)", en: "Gu Huai · Magnetic Mandarin Baritone" },
       name: { zh: "顾淮", en: "Gu Huai" },
       role: { zh: "神经外科医生", en: "Neurosurgeon" },
       bond: { zh: "信任阶段 Lv.4", en: "Bond Lv.4" },
@@ -106,7 +106,7 @@
       nativeLang: "en",
       accentTag: { zh: "英式 UK", en: "British UK" },
       pillLabel: { zh: "Julian · 英式", en: "Julian · UK" },
-      voiceBadge: { zh: "Julian · 伦敦绅士英音 (British RP)", en: "Julian · British Accent (London RP)" },
+      voiceBadge: { zh: "Julian · 磁性伦敦英音 (British RP)", en: "Julian · Velvety London RP Baritone" },
       name: { zh: "Julian Vance", en: "Julian Vance" },
       role: { zh: "伦敦大提琴家 · 策展人", en: "London Cellist & Curator" },
       bond: { zh: "共鸣阶段 Lv.5", en: "Bond Lv.5" },
@@ -168,6 +168,39 @@
     const p = PLAYERS[playerId] ? playerId : "linwan";
     const suffix = kind === "push" ? "push" : `act${actId}`;
     return `web/audio/chars/${c}_${p}_${suffix}.mp3`;
+  }
+
+  // Living portrait video manifests (seamless idle loops + JoyVASA lip-sync MP4s)
+  const LIVE_IDLE_VIDEOS = new Set(["shenyan", "guhuai", "julian", "liam"]);
+  const LIVE_TALK_VIDEOS = new Set([
+    "shenyan_linwan_act3",
+    "guhuai_linwan_act3",
+    "julian_linwan_act3",
+    "liam_linwan_act3",
+  ]);
+
+  function getIdleVideoUrl(charId) {
+    const c = CHARACTERS[charId] ? charId : "shenyan";
+    return `web/video/${c}_idle.mp4`;
+  }
+
+  function hasIdleVideo(charId) {
+    return LIVE_IDLE_VIDEOS.has(charId);
+  }
+
+  function getTalkVideoKey(charId, playerId, actId, kind = "dialogue") {
+    const c = CHARACTERS[charId] ? charId : "shenyan";
+    const p = PLAYERS[playerId] ? playerId : "linwan";
+    const suffix = kind === "push" ? "push" : `act${actId}`;
+    return `${c}_${p}_${suffix}`;
+  }
+
+  function getTalkVideoUrl(charId, playerId, actId, kind = "dialogue") {
+    return `web/video/${getTalkVideoKey(charId, playerId, actId, kind)}.mp4`;
+  }
+
+  function hasTalkVideo(charId, playerId, actId, kind = "dialogue") {
+    return LIVE_TALK_VIDEOS.has(getTalkVideoKey(charId, playerId, actId, kind));
   }
 
   const BASE_MEMORIES = {
@@ -1220,7 +1253,14 @@
     ACTS,
     CHARACTERS,
     PLAYERS,
+    LIVE_IDLE_VIDEOS,
+    LIVE_TALK_VIDEOS,
     getVoiceClipUrl,
+    getIdleVideoUrl,
+    hasIdleVideo,
+    getTalkVideoKey,
+    getTalkVideoUrl,
+    hasTalkVideo,
     getScopedMemories,
     extractLiveMemory,
     buildSceneView,

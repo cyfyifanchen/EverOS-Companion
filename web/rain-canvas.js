@@ -35,6 +35,13 @@
       primary: i % 3 !== 0,
     }));
 
+    const steam = Array.from({ length: 7 }, (_, i) => ({
+      offset: i / 7,
+      drift: (i % 2 === 0 ? 1 : -1) * (0.008 + (i % 3) * 0.004),
+      size: 26 + (i % 3) * 14,
+      speed: 0.055 + (i % 4) * 0.012,
+    }));
+
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
@@ -65,6 +72,22 @@
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle rising warm cup-steam wisps near the foreground mug/teacup
+      for (const s of steam) {
+        const life = reduced.matches ? s.offset : (t * s.speed + s.offset) % 1;
+        const fade = Math.sin(life * Math.PI);
+        const sx = (0.61 + Math.sin(life * 4.2 + s.offset * 6.0) * s.drift) * w;
+        const sy = (0.70 - life * 0.24) * h;
+        const sr = (s.size * (0.65 + life * 0.95)) * dpr;
+        const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+        sg.addColorStop(0, `rgba(246, 240, 232, ${(0.048 * fade).toFixed(3)})`);
+        sg.addColorStop(1, "rgba(246, 240, 232, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
         ctx.fill();
       }
 

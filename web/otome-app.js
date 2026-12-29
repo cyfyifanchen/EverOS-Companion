@@ -48,17 +48,131 @@
   let spectrumRaf = 0;
   let playingKind = null; // "dialogue" | "push" | null
   let audioToken = 0;
+  let audioStartTime = 0;
+  let activeTalkUrl = null;
   const bufferCache = new Map();
 
   const audioDebug = (window.__otomeAudioDebug = {
     engine: "idle",
     state: "idle",
     url: null,
+    videoUrl: null,
+    lipSyncActive: false,
     duration: 0,
     peakLevel: 0,
     playCount: 0,
     error: null,
   });
+
+  // Living portrait video elements (seamless idle loop + neural lip-sync talk video)
+  const idleVideo = $("#idleVideo");
+  const talkVideo = $("#talkVideo");
+  const portraitMedia = $("#portraitMedia");
+
+  function syncIdleVideo(charId) {
+    if (!idleVideo) return;
+    if (!B.hasIdleVideo || !B.hasIdleVideo(charId)) {
+      idleVideo.classList.remove("is-ready");
+      idleVideo.pause();
+      idleVideo.removeAttribute("src");
+      return;
+    }
+    const nextUrl = B.getIdleVideoUrl(charId);
+    if (idleVideo.dataset.src === nextUrl) {
+      if (idleVideo.paused && idleVideo.readyState >= 2) {
+        idleVideo.play().catch(() => {});
+      }
+      return;
+    }
+    idleVideo.classList.remove("is-ready");
+    idleVideo.dataset.src = nextUrl;
+    idleVideo.src = nextUrl;
+    idleVideo.load();
+    const show = () => {
+      if (idleVideo.dataset.src !== nextUrl) return;
+      idleVideo.play().then(() => {
+        if (idleVideo.dataset.src === nextUrl) idleVideo.classList.add("is-ready");
+      }).catch(() => {});
+    };
+    idleVideo.onloadeddata = show;
+    idleVideo.onerror = () => {
+      idleVideo.classList.remove("is-ready");
+    };
+  }
+
+  function preloadTalkVideo(charId, playerId, actId, kind = "dialogue") {
+    if (!talkVideo || playingKind) return;
+    if (!B.hasTalkVideo || !B.hasTalkVideo(charId, playerId, actId, kind)) return;
+    const url = B.getTalkVideoUrl(charId, playerId, actId, kind);
+    if (talkVideo.dataset.src === url) return;
+    talkVideo.dataset.src = url;
+    talkVideo.src = url;
+    talkVideo.preload = "auto";
+    talkVideo.load();
+  }
+
+  function startTalkVideo(url, token) {
+    if (!talkVideo || !url) return;
+    activeTalkUrl = url;
+    audioDebug.videoUrl = url;
+    if (talkVideo.dataset.src !== url) {
+      talkVideo.dataset.src = url;
+      talkVideo.src = url;
+      talkVideo.load();
+    }
+    const begin = () => {
+      if (token !== audioToken || activeTalkUrl !== url) return;
+      try {
+        talkVideo.currentTime = audioCtx ? Math.max(0, audioCtx.currentTime - audioStartTime) : 0;
+      } catch (_) {}
+      talkVideo.play().then(() => {
+        if (token !== audioToken || activeTalkUrl !== url) return;
+        talkVideo.classList.add("is-ready");
+        audioDebug.lipSyncActive = true;
+        syncLiveBadge();
+      }).catch(() => {});
+    };
+    talkVideo.oncanplay = begin;
+    talkVideo.onerror = () => {
+      talkVideo.classList.remove("is-ready");
+      audioDebug.lipSyncActive = false;
+      syncLiveBadge();
+    };
+    if (talkVideo.readyState >= 2) begin();
+  }
+
+  function stopTalkVideo() {
+    activeTalkUrl = null;
+    audioDebug.lipSyncActive = false;
+    if (talkVideo) {
+      talkVideo.oncanplay = null;
+      talkVideo.classList.remove("is-ready");
+      try { talkVideo.pause(); } catch (_) {}
+    }
+    syncLiveBadge();
+  }
+
+  function syncLiveBadge() {
+    const badge = $("#livePortraitBadge");
+    if (!badge) return;
+    const hasTalk = B.hasTalkVideo && B.hasTalkVideo(state.charId, state.playerId, state.actId, "dialogue");
+    const hasIdle = B.hasIdleVideo && B.hasIdleVideo(state.charId);
+    if (audioDebug.lipSyncActive) {
+      badge.hidden = false;
+      badge.classList.add("is-speaking");
+      badge.textContent = t("实时口型同步", "LIP-SYNC LIVE");
+    } else if (hasTalk) {
+      badge.hidden = false;
+      badge.classList.remove("is-speaking");
+      badge.textContent = t("动态口型", "LIVE LIP-SYNC");
+    } else if (hasIdle) {
+      badge.hidden = false;
+      badge.classList.remove("is-speaking");
+      badge.textContent = t("动态立绘", "LIVE PORTRAIT");
+    } else {
+      badge.hidden = true;
+    }
+  }
 
   function setVoiceStatus(msg, isErr = false) {
     const elStatus = $("#voiceStatus");
@@ -119,6 +233,13 @@
         bars[i].style.opacity = (0.55 + (val / 255) * 0.45).toFixed(2);
       }
       if (framePeak > audioDebug.peakLevel) audioDebug.peakLevel = framePeak;
+      // Keep muted talking-head video tightly locked to the Web Audio clock
+      if (activeTalkUrl && talkVideo && !talkVideo.paused && audioCtx && talkVideo.duration) {
+        const expected = Math.max(0, audioCtx.currentTime - audioStartTime);
+        if (expected < talkVideo.duration && Math.abs(talkVideo.currentTime - expected) > 0.14) {
+          try { talkVideo.currentTime = expected; } catch (_) {}
+        }
+      }
       spectrumRaf = requestAnimationFrame(tick);
     }
     spectrumRaf = requestAnimationFrame(tick);
@@ -127,6 +248,7 @@
   function stopVoice() {
     audioToken += 1;
     resetWaveBars();
+    stopTalkVideo();
     if (activeSource) {
       activeSource.onended = null;
       try {
@@ -180,6 +302,7 @@
     if (pushHint) {
       pushHint.textContent = char.accentTag[state.lang];
     }
+    syncLiveBadge();
   }
 
   async function loadAudioBuffer(ctx, url) {
@@ -246,8 +369,12 @@
 
     const token = ++audioToken;
     const url = B.getVoiceClipUrl(state.charId, state.playerId, state.actId, kind);
+    const talkUrl = B.hasTalkVideo && B.hasTalkVideo(state.charId, state.playerId, state.actId, kind)
+      ? B.getTalkVideoUrl(state.charId, state.playerId, state.actId, kind)
+      : null;
     playingKind = kind;
     audioDebug.url = url;
+    audioDebug.videoUrl = talkUrl;
     audioDebug.error = null;
     audioDebug.peakLevel = 0;
     audioDebug.state = "loading";
@@ -304,10 +431,13 @@
           playingKind = null;
           audioDebug.state = "ended";
           resetWaveBars();
+          stopTalkVideo();
           syncVoiceButtons();
         };
 
+        audioStartTime = ctx.currentTime;
         src.start(0);
+        if (talkUrl) startTalkVideo(talkUrl, token);
         if (kind === "dialogue") {
           startSpectrumLoop(analyser, token);
         }
@@ -473,6 +603,10 @@
         img.alt = character.name[state.lang];
       }
     }
+
+    // Living portrait idle video + preload current scene's lip-sync video
+    syncIdleVideo(character.id);
+    preloadTalkVideo(character.id, player.id, act.id, "dialogue");
 
     // Chapter heading & proactive notification
     $("#actKicker").textContent = act.kicker[state.lang];
@@ -759,6 +893,22 @@
   });
 
   window.addEventListener("pagehide", stopVoice);
+
+  // Subtle 2.5D pointer parallax on the living portrait stage
+  const cinemaEl = $(".cinema");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (cinemaEl && portraitMedia && !reducedMotion.matches) {
+    cinemaEl.addEventListener("pointermove", (e) => {
+      const r = cinemaEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      portraitMedia.style.transform = `scale(1.026) translate3d(${(-nx * 5).toFixed(2)}px, ${(-ny * 3).toFixed(2)}px, 0)`;
+    });
+    cinemaEl.addEventListener("pointerleave", () => {
+      portraitMedia.style.transform = "scale(1.022) translate3d(0px, 0px, 0)";
+    });
+  }
 
   if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
     fetch("/api/mode")

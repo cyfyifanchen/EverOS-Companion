@@ -6,10 +6,10 @@
 
 面向陪伴类乙女游戏与长期情感陪伴 AI 的 **[EverOS](https://github.com/EverMind-AI/EverOS) Relationship Memory** 落地参考案例。用零依赖前端舞台 + 可直连本地真实 EverOS v2 服务端的后端代理，完整演示游戏团队最关心的 6 个生产级记忆能力：
 
-1. **四位男主「一角一声」独立配音（40 条预合成 MP3 + Web Audio 实时声谱）**：每位男主拥有独立立绘、性格设定、隔离记忆库与原生声线，切人即切声，并自动配对双语字幕：
+1. **四位男主「动态立绘 + 实时对口型 + 一角一声」（`FasterLivePortrait-MLX + JoyVASA` + 40 条预合成 MP3）**：每位男主自带待机呼吸/自然眨眼循环动态立绘、2.5D 鼠标视差与杯口热气；点击「听他说」时触发神经对口型说话视频与 Web Audio 实时声谱精准锁步：
    - **沈砚（建筑设计师 · `char_shenyan`）**：中文治愈低音（`Qwen3-TTS ryan`）
-   - **顾淮（神经外科医生 · `char_guhuai`）**：中文清冷磁性（`Qwen3-TTS dylan`）
-   - **Julian Vance（伦敦大提琴家 · `char_julian`）**：伦敦绅士英音（British RP）
+   - **顾淮（神经外科医生 · `char_guhuai`）**：中文磁性深情低音炮（`Qwen3-TTS VoiceDesign`）
+   - **Julian Vance（伦敦大提琴家 · `char_julian`）**：伦敦磁性绅士英音（`Qwen3-TTS VoiceDesign British RP`）
    - **Liam Brooks（纽约电影配乐师 · `char_liam`）**：纽约气声治愈美音（`Qwen3-TTS ryan EN`）
 2. **同章千人千面**：同一段第 8 章《雨夜长廊》，切换「玩家 A · 林晚」与「玩家 B · 苏念」，男主基于 `~260ms` Hybrid 召回给出完全不同的饮品道具、情绪安抚与对话细节。
 3. **四男主物理隔离（`0 leaks`）**：按 `app_id + project_id(男主) + user_id(玩家)` 严格分库，在任意男主线坦白的秘密对其他三位完全不可见。

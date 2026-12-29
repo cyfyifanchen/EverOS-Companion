@@ -110,3 +110,16 @@ test("1-to-1 face-to-voice casting maps all 4 leads cleanly to 40 MP3 clips and 
   }
   assert.equal(checked, 40);
 });
+
+test("living portrait idle loops and flagship JoyVASA lip-sync MP4s exist for all 4 leads", () => {
+  const root = path.resolve(__dirname, "..");
+  for (const charId of ["shenyan", "guhuai", "julian", "liam"]) {
+    assert.ok(B.hasIdleVideo(charId), `${charId} idle video should be enabled`);
+    const idleStat = fs.statSync(path.join(root, B.getIdleVideoUrl(charId)));
+    assert.ok(idleStat.size > 50000, `${charId}_idle.mp4 should be non-empty MP4`);
+
+    assert.ok(B.hasTalkVideo(charId, "linwan", 3, "dialogue"), `${charId} Chapter 08 lip-sync video should be enabled`);
+    const talkStat = fs.statSync(path.join(root, B.getTalkVideoUrl(charId, "linwan", 3, "dialogue")));
+    assert.ok(talkStat.size > 100000, `${charId}_linwan_act3.mp4 should be non-empty MP4`);
+  }
+});
