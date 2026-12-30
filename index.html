@@ -3,14 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EverOS Companion · 乙女陪伴与萌宠</title>
+  <title>EverOS Companion · 雨夜长廊</title>
+  <meta property="og:title" content="EverOS Companion · 雨夜长廊">
+  <meta property="og:description" content="同一场雨，两段记忆。以林晚或苏念的身份走进第八章，听沈砚怎么说。">
+  <meta property="og:image" content="https://cyfyifanchen.github.io/EverOS-Companion/docs/preview-hero-zh.webp">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="全屏极简陪伴体验：四位男主与专属萌宠、自然眨眼与呼吸动态立绘、独立治愈声线，以及可随时唤出的 EverOS 长期关系记忆引擎。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070912'/%3E%3Cg fill='%23e6c8a0'%3E%3Crect x='6' y='13' width='2.6' height='6' rx='1.3'/%3E%3Crect x='10.4' y='9' width='2.6' height='14' rx='1.3'/%3E%3Crect x='14.7' y='5' width='2.6' height='22' rx='1.3' fill='%23fae8cf'/%3E%3Crect x='19' y='9.5' width='2.6' height='13' rx='1.3'/%3E%3Crect x='23.4' y='13' width='2.6' height='6' rx='1.3'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="web/otome.css?v=12">
-  <script defer src="web/otome-data.js?v=11"></script>
-  <script defer src="web/rain-canvas.js?v=11"></script>
-  <script defer src="web/rain-date.js?v=1"></script>
-  <script defer src="web/otome-app.js?v=12"></script>
+  <link rel="stylesheet" href="web/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="web/dusk.css?v=1">
+  <script defer src="web/otome-data.js?v=12"></script>
+  <script defer src="web/rain-canvas.js?v=12"></script>
+  <script defer src="web/rain-date.js?v=2"></script>
+  <script defer src="web/otome-app.js?v=13"></script>
 </head>
 <body data-accent="warm">
   <!-- FULLSCREEN LIVING CG STAGE (100vw × 100dvh) -->
@@ -35,34 +41,69 @@
 
       <!-- ULTRA-MINIMAL TOP CORNERS -->
       <header class="hud-top">
+        <div class="night-chapter">
+          <span class="moon" data-icon="moon-star"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#moon-star"/></svg></span>
+          <div><span id="chapter">雨夜长廊</span><small id="chapterTag">CHAPTER 08</small></div>
+        </div>
         <div class="brand">
           <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="brand-name">EverOS Companion</span>
+          <span class="brand-name">EverOS <em>Companion</em></span>
         </div>
 
         <div class="hud-tools">
-          <button type="button" class="hud-pill" id="toggleRainBtn" hidden aria-expanded="false" aria-controls="rainDate">☂ 雨约</button>
-          <button type="button" class="hud-pill" id="toggleStoryBtn" aria-expanded="false" data-zh="对话" data-en="Story">对话</button>
-          <button type="button" class="hud-pill" id="toggleMemoryBtn" aria-expanded="false" data-zh="记忆" data-en="Memory">记忆</button>
+          <button type="button" class="hud-pill" id="toggleRainBtn" hidden aria-expanded="false" aria-controls="rainDate" aria-label="雨约"><i data-icon="umbrella"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#umbrella"/></svg></i><span>雨约</span></button>
+          <button type="button" class="hud-pill" id="toggleStoryBtn" aria-expanded="false"><i data-icon="message-circle"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#message-circle"/></svg></i><span data-zh="对话" data-en="Story">对话</span></button>
+          <button type="button" class="hud-pill" id="toggleMemoryBtn" aria-expanded="false"><i data-icon="book-heart"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#book-heart"/></svg></i><span data-zh="记忆" data-en="Memory">记忆</span></button>
           <button type="button" class="hud-pill mono" id="langToggle" aria-label="Toggle UI language">EN</button>
         </div>
       </header>
+      <button class="quiet" type="button" id="quiet" aria-pressed="false" title="隐藏界面 · H" aria-label="隐藏界面"><i data-icon="scan"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#scan"/></svg></i></button>
 
-      <aside class="rain-date" id="rainDate" hidden aria-label="雨约">
-        <button type="button" class="rain-close" aria-label="关闭雨约">×</button>
-        <div aria-live="polite">
-          <small id="rainTitle"></small>
-          <p id="rainLine"></p>
+      <section id="nightText">
+        <div id="speaker">
+          <span id="nightName">沈砚</span><span class="line-ornament"><i data-icon="sparkle"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#sparkle"/></svg></i></span>
+          <div class="dock-voice" id="voiceBar">
+            <button type="button" class="voice-play" id="voicePlayBtn" aria-pressed="false" aria-label="Play character voice">
+              <i data-icon="audio-lines"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#audio-lines"/></svg></i>
+              <span class="vp-label" id="voicePlayLabel">听他说</span>
+              <span class="v-wave" id="voiceWave" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </span>
+            </button>
+            <span class="voice-status mono" id="voiceStatus" hidden></span>
+          </div>
+          <span id="stamp">22:18</span>
         </div>
-        <div class="rain-choices" id="rainChoices"></div>
-        <form id="rainSearch" hidden>
-          <input aria-label="城市名" placeholder="输入城市名" maxlength="80" required>
-          <button type="submit">搜索</button>
-          <small>搜索词和选定城市的坐标会发给 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>。约定只保存在此浏览器。</small>
-        </form>
-        <small id="rainStorageWarning" hidden>浏览器存储不可用，设置和约定只在当前页面有效。</small>
-      </aside>
-
+        <div id="opening">
+          <p class="introLine"><span id="quote">我记得，你一打雷就容易心慌。</span><button type="button" id="spark" aria-label="回忆那天" title="回忆那天" aria-expanded="false"><i data-icon="sparkles"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#sparkles"/></svg></i></button></p>
+          <p id="ask">到家了吗？</p>
+          <div class="replies" id="replies">
+            <button id="indoors"><i data-icon="house"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#house"/></svg></i>到家了</button>
+            <button id="outside"><i data-icon="umbrella"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#umbrella"/></svg></i>还在路上</button>
+          </div>
+        </div>
+        <div id="past" hidden>
+          <small>DAY 01　 /　画室天台</small>
+          <p>“下雨倒没什么，就是一打雷，心里会慌一下。”</p>
+          <p>那天你只说了一次。沈砚把黑伞递给了你。</p>
+          <button id="backNow"><i data-icon="arrow-left"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#arrow-left"/></svg></i> 回到今晚</button>
+        </div>
+        <div id="captions" aria-live="polite" hidden></div>
+        <aside class="rain-date" id="rainDate" hidden aria-label="雨约">
+          <button type="button" class="rain-close" aria-label="关闭雨约"><i data-icon="x"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#x"/></svg></i></button>
+          <div aria-live="polite">
+            <small id="rainTitle"></small>
+            <p id="rainLine"></p>
+          </div>
+          <div class="rain-choices" id="rainChoices"></div>
+          <form id="rainSearch" hidden>
+            <input aria-label="城市名" placeholder="输入城市名" maxlength="80" required>
+            <button type="submit">搜索</button>
+            <small>搜索词和选定城市的坐标会发给 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>。约定只保存在此浏览器。</small>
+          </form>
+          <small id="rainStorageWarning" hidden>浏览器存储不可用，设置和约定只在当前页面有效。</small>
+        </aside>
+      </section>
       <!-- HIDDEN BY DEFAULT: Floating Frosted Dialogue & Live Input Sheet -->
       <section class="story-sheet" id="storySheet" hidden aria-label="Dialogue and Live Input">
         <div class="sheet-top">
@@ -107,20 +148,10 @@
         </form>
       </section>
 
-      <!-- ULTRA-MINIMAL FLOATING BOTTOM CAPSULE: 4 Leads & Pets + Voice + Pet Pat -->
+      <!-- Character rail, rain ambience and pet interaction -->
       <div class="hud-dock" id="hudDock">
         <div class="char-pills" id="charSwitcher" role="group" aria-label="Switch male lead and pet"></div>
-        <span class="dock-sep" aria-hidden="true"></span>
-        <div class="dock-voice" id="voiceBar">
-          <button type="button" class="voice-play" id="voicePlayBtn" aria-pressed="false" aria-label="Play character voice">
-            <span class="vp-icon" id="voicePlayIcon">▶</span>
-            <span class="vp-label" id="voicePlayLabel">听他说</span>
-            <span class="v-wave" id="voiceWave" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i>
-            </span>
-          </button>
-          <span class="voice-status mono" id="voiceStatus" hidden></span>
-        </div>
+        <button type="button" class="rain-audio" title="听雨" id="rainSound" aria-pressed="false" aria-label="听雨"><i data-icon="cloud-rain"><svg class="lucide" aria-hidden="true"><use href="web/assets/lucide.svg#cloud-rain"/></svg></i><span data-zh="听雨" data-en="Rain">听雨</span></button>
         <button type="button" class="pet-pat-btn" id="petPatBtn" aria-label="Pet companion">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
             <circle cx="7.2" cy="9.2" r="2.1"/>
@@ -251,7 +282,7 @@
 
     <div class="local-cmd">
       <span data-zh="本地连接真实 EverOS 服务实测（只需 2 条命令）：" data-en="Run locally against a real EverOS server (2 commands):">本地连接真实 EverOS 服务实测（只需 2 条命令）：</span>
-      <code class="mono">everos server start &amp;&amp; python3 examples/otome-companion/scripts/run_otome_companion.py --serve</code>
+      <code class="mono">everos server start &amp;&amp; python3 scripts/run_otome_companion.py --serve</code>
     </div>
   </dialog>
 </body>

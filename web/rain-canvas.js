@@ -1,148 +1,225 @@
 "use strict";
 
-// Subtle atmospheric midnight rain-streaked glass + bespoke city bokeh overlay per character.
-// Respects prefers-reduced-motion cleanly and stays feather-light at 60fps.
+// Rain on the window. Foreground beads slide in short runs, leaving thin wet
+// tracks behind. The softer airborne rain beyond the glass moves independently.
 (function (root) {
-  const PALETTES = {
-    warm: { a: "230, 200, 160", b: "164, 188, 224", streak: "238, 222, 198" },
-    cool: { a: "168, 194, 226", b: "220, 232, 248", streak: "196, 218, 245" },
-    british: { a: "223, 193, 146", b: "144, 186, 178", streak: "224, 214, 194" },
-    amber: { a: "235, 178, 134", b: "214, 152, 168", streak: "242, 212, 186" },
+  const tints = {
+    warm: "#ffdcaa",
+    cool: "#bcdfff",
+    british: "#ffdda7",
+    amber: "#ffc394",
   };
 
-  function initRainCanvas(canvas) {
-    if (!canvas) return { setAccent() {}, stop() {} };
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return { setAccent() {}, stop() {} };
-
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let accent = "warm";
-    let voiceLevel = 0;
-    let w = 0, h = 0, dpr = 1, raf = 0;
-
-    const drops = Array.from({ length: 42 }, (_, i) => ({
-      x: (i * 0.0731 + 0.04) % 1,
-      y: (i * 0.193 + 0.1) % 1,
-      len: 18 + (i % 5) * 9,
-      speed: 0.14 + (i % 7) * 0.035,
-      alpha: 0.06 + (i % 4) * 0.035,
-    }));
-
-    const bokeh = Array.from({ length: 12 }, (_, i) => ({
-      x: (i * 0.117 + 0.06) % 1,
-      y: 0.08 + ((i * 0.17) % 0.56),
-      r: 18 + (i % 4) * 14,
-      phase: i * 0.9,
-      primary: i % 3 !== 0,
-    }));
-
-    const steam = Array.from({ length: 7 }, (_, i) => ({
-      offset: i / 7,
-      drift: (i % 2 === 0 ? 1 : -1) * (0.008 + (i % 3) * 0.004),
-      size: 26 + (i % 3) * 14,
-      speed: 0.055 + (i % 4) * 0.012,
-    }));
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      w = Math.max(1, Math.round(rect.width * dpr));
-      h = Math.max(1, Math.round(rect.height * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-    }
-
-    function draw(now) {
-      if (!w || !h) resize();
-      ctx.clearRect(0, 0, w, h);
-      const t = now * 0.001;
-      const pal = PALETTES[accent] || PALETTES.warm;
-
-      // Soft nocturnal rain bokeh orbs (subtly warm & breathe with his voice)
-      const voiceBoost = 1 + voiceLevel * 0.45;
-      for (const b of bokeh) {
-        const pulse = 0.72 + 0.28 * Math.sin(t * 0.65 + b.phase);
-        const cx = b.x * w;
-        const cy = b.y * h;
-        const rad = b.r * dpr;
-        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-        const rgb = b.primary ? pal.a : pal.b;
-        grad.addColorStop(0, `rgba(${rgb}, ${(0.075 * pulse * voiceBoost).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Subtle rising warm cup-steam wisps near the foreground mug/teacup
-      for (const s of steam) {
-        const life = reduced.matches ? s.offset : (t * s.speed + s.offset) % 1;
-        const fade = Math.sin(life * Math.PI);
-        const sx = (0.61 + Math.sin(life * 4.2 + s.offset * 6.0) * s.drift) * w;
-        const sy = (0.70 - life * 0.24) * h;
-        const sr = (s.size * (0.65 + life * 0.95)) * dpr;
-        const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
-        sg.addColorStop(0, `rgba(246, 240, 232, ${(0.048 * fade).toFixed(3)})`);
-        sg.addColorStop(1, "rgba(246, 240, 232, 0)");
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Delicate angled midnight rain streaks
-      ctx.lineCap = "round";
-      ctx.lineWidth = 1 * dpr;
-      for (const d of drops) {
-        if (!reduced.matches) {
-          d.y += d.speed * 0.012;
-          d.x -= d.speed * 0.0018;
-          if (d.y > 1.08) {
-            d.y = -0.08;
-            d.x = (d.x + 0.37) % 1;
-          }
-          if (d.x < -0.05) d.x += 1.08;
-        }
-        const x1 = d.x * w;
-        const y1 = d.y * h;
-        const len = d.len * dpr;
-        ctx.strokeStyle = `rgba(${pal.streak}, ${d.alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x1 - len * 0.14, y1 + len);
-        ctx.stroke();
-      }
-
-      if (!reduced.matches) {
-        raf = requestAnimationFrame(draw);
-      }
-    }
-
-    const ro = new ResizeObserver(() => {
-      resize();
-      if (reduced.matches) draw(performance.now());
-    });
-    ro.observe(canvas);
-    resize();
-    draw(performance.now());
-
-    return {
-      setAccent(next) {
-        accent = PALETTES[next] ? next : "warm";
-        if (reduced.matches) draw(performance.now());
-      },
-      setSpeakingLevel(lvl) {
-        voiceLevel = Math.max(0, Math.min(1, Number(lvl) || 0));
-      },
-      stop() {
-        cancelAnimationFrame(raf);
-        ro.disconnect();
-      },
-    };
+  // Small pre-painted lenses: dark upper rim, bright reflected skyline below
+  // and a pinpoint of specular light. Reused at different depths and scales.
+  function lens(color) {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 48;
+    const g = tile.getContext("2d");
+    g.translate(24, 24);
+    const body = g.createLinearGradient(0, -19, 0, 20);
+    body.addColorStop(0, "#06111ddd");
+    body.addColorStop(0.36, "#09142288");
+    body.addColorStop(0.56, "#11253833");
+    body.addColorStop(0.85, color + "e8");
+    body.addColorStop(1, "#e4f6ff88");
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(0, 0, 20, 0, 2 * Math.PI);
+    g.fill();
+    g.strokeStyle = "#07172980";
+    g.lineWidth = 2;
+    g.stroke();
+    g.fillStyle = "#fffff8";
+    g.beginPath();
+    g.ellipse(-8, -10, 6, 3, -0.52, 0, 2 * Math.PI);
+    g.fill();
+    return tile;
   }
 
-  root.initRainCanvas = initRainCanvas;
+  root.initRainCanvas = function (canvas) {
+    const ctx = canvas?.getContext("2d");
+    if (!ctx) return { setAccent() {}, setSpeakingLevel() {}, stop() {} };
+    const reduced = root.matchMedia("(prefers-reduced-motion: reduce)");
+    const blue = lens("#d5eeff");
+    let accent = "warm",
+      gold = lens(tints.warm),
+      voice = 0;
+    let width, height, band, scale, sky, beads, runs, rain;
+    let raf,
+      last = 0,
+      time = 0,
+      stopped = false;
+    const random = (min, max) => min + Math.random() * (max - min);
+    const between = (x) => Math.max(0, Math.min(1, x));
+
+    // Narrow the strips as the portrait crops in on a phone. Leave extra
+    // space near the face on the left and the companion animal on the right.
+    function edgeX() {
+      const x = random(0, band);
+      return Math.random() < 0.58 ? width - x : x;
+    }
+    function edgeWeight(x, y) {
+      const side = x < width / 2;
+      const dist = side ? x : width - x;
+      const crop = between((1.1 - width / height) / 0.64);
+      const guard = between(1.8 - Math.abs(y / height - (side ? 0.24 : 0.56)) * 5);
+      return between((1 - dist / band - crop * guard * 0.74) * 3.6);
+    }
+
+    function bead() {
+      return {
+        x: edgeX(),
+        y: random(0, height),
+        r: (0.66 + Math.random() ** 3 * 2.24) * scale,
+        alpha: random(0.22, 0.67),
+        warm: Math.random() < 0.28,
+        age: 1,
+      };
+    }
+    function run(initial) {
+      const drop = bead();
+      drop.r = random(1.65, 3.45) * scale;
+      drop.y = initial ? drop.y : random(-12, height * 0.66);
+      drop.age = initial ? 1 : 0;
+      drop.speed = random(30, 99) * scale;
+      drop.phase = random(0, 6.28);
+      drop.trail = [];
+      return drop;
+    }
+    function layout() {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = Math.min(root.devicePixelRatio || 1, 2, 2000 / Math.max(1, rect.width));
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineCap = "round";
+      band = width * (0.19 + 0.12 * between((width / height - 0.5) / 1.2));
+      scale = Math.max(0.78, Math.min(1.3, height / 860));
+      const area = Math.min(1.6, (band * height) / 350000);
+      beads = Array.from({ length: 52 + 268 * area }, bead);
+      runs = Array.from({ length: 3 + 8 * area }, () => run(true));
+      rain = Array.from({ length: 14 + 52 * area }, () => ({
+        x: edgeX(),
+        y: random(0, height),
+        speed: random(185, 560),
+        alpha: random(0.045, 0.21),
+      }));
+      sky = ctx.createLinearGradient(width - band, 0, width, 0);
+      sky.addColorStop(0, "rgba(135,195,255,0)");
+      sky.addColorStop(1, "rgb(135,195,255)");
+      paint(0);
+    }
+
+    function drawDrop(d, stretch) {
+      const opacity = edgeWeight(d.x, d.y) * d.age * d.alpha;
+      if (!opacity) return;
+      const ry = d.r * stretch;
+      ctx.globalAlpha = opacity * (1 + voice * 0.16);
+      ctx.drawImage(d.warm ? gold : blue, d.x - d.r, d.y - ry, 2 * d.r, 2 * ry);
+    }
+
+    function paint(dt) {
+      time += dt;
+      ctx.clearRect(0, 0, width, height);
+      // A distant change of light through clouds, kept well below a flash.
+      ctx.globalAlpha = 0.028 + 0.068 * Math.pow((1 + Math.sin(0.54 * time)) / 2, 14);
+      ctx.fillStyle = sky;
+      ctx.fillRect(width - band, 0, band, height);
+      ctx.strokeStyle = "#d7eaff";
+      ctx.lineWidth = 0.84 * scale;
+      for (const d of rain) {
+        d.y += d.speed * dt;
+        d.x -= d.speed * dt * 0.078;
+        if (d.y > height || d.x < 0) {
+          d.y = -36;
+          d.x = edgeX();
+        }
+        const len = d.speed * 0.056;
+        ctx.globalAlpha = d.alpha * edgeWeight(d.x, d.y);
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - 0.078 * len, d.y + len);
+        ctx.stroke();
+      }
+      for (const b of beads) {
+        b.age = Math.min(1, b.age + dt * 0.42);
+        drawDrop(b, 1.14);
+      }
+
+      for (const d of runs) {
+        const speed = d.speed * (0.04 + Math.pow(0.5 + 0.5 * Math.sin(2.14 * time + d.phase), 2) * 1.9);
+        const oldY = d.y;
+        d.age = Math.min(1, d.age + dt * 0.94);
+        d.y += speed * dt;
+        d.x += Math.sin(d.y * 0.082 + d.phase) * speed * dt * 0.09;
+        if (d.y > height + 70) {
+          Object.assign(d, run(false));
+          continue;
+        }
+        for (const b of beads) {
+          if (b.y < oldY || b.y > d.y || Math.abs(b.x - d.x) > d.r + b.r) continue;
+          d.r = Math.min(4.3 * scale, Math.cbrt(d.r ** 3 + b.r ** 3));
+          Object.assign(b, bead(), { age: 0 });
+        }
+        const points = d.trail;
+        if (!points.length || d.y - points[points.length - 1].y >= 2) {
+          points.push({ x: d.x, y: d.y, t: time });
+        }
+        while (points.length && time - points[0].t > 1.18) points.shift();
+        ctx.lineWidth = d.r * 0.5;
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1],
+            b = points[i];
+          ctx.globalAlpha = edgeWeight(a.x, a.y) * (0.14 - (time - a.t) * 0.115) * d.age;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        drawDrop(d, 1.18 + speed / 270);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function tick(now) {
+      if (now - last >= 32) {
+        paint(last ? Math.min(0.075, (now - last) / 1000) : 0);
+        last = now;
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    function sync() {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!stopped && !reduced.matches && !document.hidden) raf = requestAnimationFrame(tick);
+    }
+    const observer = new ResizeObserver(layout);
+    observer.observe(canvas);
+    reduced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    layout();
+    sync();
+    return {
+      setAccent(next) {
+        const key = tints[next] ? next : "warm";
+        if (accent === key || stopped) return;
+        accent = key;
+        gold = lens(tints[accent]);
+        if (reduced.matches) paint(0);
+      },
+      setSpeakingLevel(level) {
+        voice = between(Number(level) || 0);
+      },
+      stop() {
+        stopped = true;
+        cancelAnimationFrame(raf);
+        observer.disconnect();
+        reduced.removeEventListener("change", sync);
+        document.removeEventListener("visibilitychange", sync);
+      },
+    };
+  };
 })(window);

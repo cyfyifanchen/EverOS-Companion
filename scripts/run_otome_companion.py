@@ -11,8 +11,8 @@ Modes:
             app_id / project_id(character) / user_id(player) isolation.
 
 Usage:
-  python3 examples/otome-companion/scripts/run_otome_companion.py --static --port 8789
-  python3 examples/otome-companion/scripts/run_otome_companion.py --serve --everos http://127.0.0.1:8000 --port 8789
+  python3 scripts/run_otome_companion.py --static --port 8789
+  python3 scripts/run_otome_companion.py --serve --everos http://127.0.0.1:8000 --port 8789
 """
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)")
 mimetypes.add_type("audio/mpeg", ".mp3")
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("video/mp4", ".mp4")
+mimetypes.add_type("text/vtt", ".vtt")
 
 
 def _post_json(url: str, payload: dict, timeout: float = 30.0) -> tuple[int, dict]:
@@ -106,7 +107,17 @@ def make_handler(mode: str, everos_base: str):
             self.end_headers()
             with open(path, "rb") as fh:
                 fh.seek(start)
-                self.wfile.write(fh.read(length))
+                # Browsers cancel an in-flight range when the player seeks or closes.
+                remaining = length
+                try:
+                    while remaining:
+                        chunk = fh.read(min(remaining, 64 * 1024))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    self.close_connection = True
             return True
 
         def do_GET(self):

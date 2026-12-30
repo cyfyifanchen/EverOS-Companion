@@ -31,7 +31,7 @@
   const state = {
     lang: resolveInitialLang(),
     charId: resolveInitialChar(),
-    playerId: "linwan",
+    playerId: new URLSearchParams(location.search).get("player") === "sunian" ? "sunian" : "linwan",
     actId: 3,
     apiStep: "search",
     activeMemId: null,
@@ -81,7 +81,7 @@
   function applyPortraitTransform() {
     if (!portraitMedia) return;
     const isSpeaking = Boolean(playingKind);
-    const scale = isSpeaking ? 1.036 : 1.018;
+    const scale = isSpeaking && !reducedMotion.matches ? 1.038 : 1.012;
     portraitMedia.style.transform =
       `scale(${scale}) translate3d(${(-pointerX * 5).toFixed(2)}px, ${(-pointerY * 3).toFixed(2)}px, 0)`;
   }
@@ -219,10 +219,11 @@
   }
 
   function syncVoiceButtons() {
+    if (!playingKind) clearCaption();
+    else adjustRain();
     const char = B.CHARACTERS[state.charId] || B.CHARACTERS.shenyan;
     const bar = $("#voiceBar");
     const playBtn = $("#voicePlayBtn");
-    const playIcon = $("#voicePlayIcon");
     const playLabel = $("#voicePlayLabel");
     const castEl = $("#voiceCast");
     const autoBtn = $("#autoVoiceBtn");
@@ -232,8 +233,10 @@
     const isDlg = playingKind === "dialogue";
     const isPush = playingKind === "push";
     bar?.classList.toggle("is-playing", isDlg);
-    if (playBtn) playBtn.setAttribute("aria-pressed", String(isDlg));
-    if (playIcon) playIcon.textContent = isDlg ? "■" : "▶";
+    if (playBtn) {
+      playBtn.setAttribute("aria-pressed", String(isDlg));
+      playBtn.setAttribute("aria-label", isDlg ? t("停止", "Stop") : t("听他说", "Voice"));
+    }
     if (playLabel) playLabel.textContent = isDlg ? t("停止", "Stop") : t("听他说", "Voice");
     if (castEl) castEl.textContent = char.voiceBadge[state.lang];
     if (autoBtn) {
@@ -372,6 +375,7 @@
         };
 
         src.start(0);
+        if (kind === "dialogue") startCaption(ctx, token);
         startSpectrumLoop(analyser, token, kind === "dialogue");
       } catch (err) {
         clearTimeout(slowTimer);
@@ -437,6 +441,7 @@
   // ---------------------------------------------------------------------------
   function syncPanels() {
     rainDate?.sync();
+    if (state.showMemory || state.showStory) showPast(false);
     const storySheet = $("#storySheet");
     const memoryDrawer = $("#memoryDrawer");
     const storyBtn = $("#toggleStoryBtn");
@@ -479,8 +484,8 @@
   function renderHeader() {
     document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
     document.title = t(
-      "EverOS Companion · 乙女陪伴与萌宠",
-      "EverOS Companion · Fullscreen Living Companion"
+      "EverOS Companion · 雨夜长廊",
+      "EverOS Companion · Rainy Corridor"
     );
     $$("[data-zh]").forEach((node) => {
       node.textContent = state.lang === "en" ? node.dataset.en : node.dataset.zh;
@@ -514,6 +519,9 @@
       ...Object.values(B.CHARACTERS).map((c) => {
         const btn = el("button", "char-pill");
         btn.type = "button";
+        btn.style.backgroundImage = 'url("' + c.portrait + '")';
+        btn.dataset.cast = c.id;
+        btn.setAttribute("aria-label", c.name[state.lang]);
         btn.setAttribute("aria-pressed", String(c.id === state.charId));
         btn.title = `${c.name[state.lang]} & ${c.pet.name[state.lang]} (${c.pet.breed[state.lang]})`;
         btn.append(
@@ -593,6 +601,7 @@
     const view = B.buildSceneView(state.charId, state.playerId, state.actId, state.customMemories);
     const { character, player, act, script, memories } = view;
 
+    nightRender(view);
     document.body.dataset.accent = character.accent;
     document.documentElement.style.setProperty("--focus-pos", character.focusPos || "50% 22%");
     if (character.pet?.hotspot) {
@@ -919,11 +928,16 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.body.classList.contains("still")) {
+      if (e.key === "Escape" || e.key.toLowerCase() === "h") $("#quiet").click();
+      return;
+    }
+    if (e.key === "Escape" && !$("#past").hidden) { $("#backNow").click(); return; }
     if (!$("#rainDate").hidden) {
       if (e.key === "Escape") rainDate.close();
       return;
     }
-    if (e.target === $("#toggleRainBtn") && e.key === " ") return;
+    if (e.target.closest?.("button") && e.key === " ") return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     if ($("#compareDialog").open || $("#archDialog").open) return;
@@ -936,6 +950,7 @@
       hidePetWhisper();
       return;
     }
+    if (e.key.toLowerCase() === "h" && !state.showMemory) { $("#quiet").click(); return; }
     if (e.key >= "1" && e.key <= "4") {
       stopReplay();
       stopVoice();
@@ -979,11 +994,176 @@
       .catch(() => {});
   }
 
+  // Chapter opening, captions and soundscape
+  let subtitleLoop;
+  let rainGain = null;
+  let rainEnabled = false;
+  const root = document.body;
+  const isRainOpening = () =>
+    state.lang === "zh" && state.charId === "shenyan" && state.playerId === "linwan" && state.actId === 3;
+  function showPast(visible) {
+    $("#past").hidden = !visible;
+    $("#spark").setAttribute("aria-expanded", String(visible));
+    if (visible) $("#backNow").focus({ preventScroll: true });
+  }
+
+  function nightRender({ character, script, act }) {
+    showPast(false);
+    const thunder = script.segments.find((part) => part.memId === "mem_thunder");
+    const hasRain = isRainOpening() && Boolean(thunder);
+    const words = script.segments
+      .map((part) => (typeof part === "string" ? part : part.text))
+      .join("")
+      .replace(/([\u3400-\u9fff]) +(?=[\u3400-\u9fff，。])/g, "$1")
+      .replace(/[“”]/g, "")
+      .trim();
+    const en = state.lang === "en";
+    $("#nightName").textContent = character.shortName[state.lang];
+    $("#quote").lang = en ? "en" : "zh-CN";
+    $("#chapter").textContent =
+      state.actId === 3 ? t("雨夜长廊", "Rainy Corridor") : act.tab[state.lang].slice(3);
+    $("#chapterTag").textContent = state.actId === 3 ? "CHAPTER  08" : "DAY  " + ["01", "06", "10"][state.actId];
+    $("#stamp").textContent = act.timeLabel[state.lang].split(" · ").find((x) => /^\d\d:\d\d/.test(x)) || "";
+    $("#quote").textContent = hasRain
+      ? "我记得，你" + thunder.text + "。"
+      : ((en ? script.sub?.en : script.sub?.zh) || words).replace(/[“”]/g, "").split(/(?<=[。？！.!?])/)[0];
+    $("#ask").hidden = $("#spark").hidden = $("#replies").hidden = !hasRain;
+    $("#toggleStoryBtn").setAttribute("aria-label", t("对话", "Story"));
+    $("#toggleMemoryBtn").setAttribute("aria-label", t("记忆", "Memory"));
+    $("#quiet").title = t("隐藏界面 · H", "Hide interface · H");
+    $("#quiet").setAttribute("aria-label", t("隐藏界面", "Hide interface"));
+    syncRainButton();
+  }
+  $("#spark").onclick = () => showPast(true);
+  $("#backNow").onclick = () => {
+    showPast(false);
+    $("#spark").focus({ preventScroll: true });
+  };
+  $("#indoors").onclick = () => rainDate.answer(true);
+  $("#outside").onclick = () => rainDate.answer(false);
+
+  function clearCaption() {
+    cancelAnimationFrame(subtitleLoop);
+    root.classList.remove("voicing");
+    $("#captions").hidden = true;
+    adjustRain();
+  }
+
+  function startCaption(ctx, token) {
+    if (!isRainOpening()) return;
+    const cues = [
+      [0, "听见闷雷，我就把窗帘拉严了。"],
+      [2.4, "记得你一打雷就容易心慌。"],
+      [5.1, "给，刚温好的微甜热燕麦拿铁。"],
+      [8.24, "没加冰。"],
+      [9.63, "对了，今天终面结束后，"],
+      [11.7, "要不要再借一次我的黑伞？"],
+      [13.98, "我送你回去。"],
+    ];
+    const start = ctx.currentTime;
+    let shown = -1;
+    const caption = $("#captions");
+    caption.hidden = false;
+    root.classList.add("voicing");
+    adjustRain();
+    function tick() {
+      if (token !== audioToken || !playingKind) return;
+      const time = ctx.currentTime - start;
+      const index = cues.filter((pair) => time >= pair[0]).length - 1;
+      if (index !== shown && index >= 0) {
+        shown = index;
+        caption.textContent = cues[index][1];
+        if (!reducedMotion.matches)
+          caption.animate(
+            [
+              { opacity: 0, transform: "translateY(4px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            { duration: 360, easing: "ease-out" },
+          );
+      }
+      subtitleLoop = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  // Gentle stereo rainfall. The noise bed and short scattering impulses are synthesized locally.
+  function adjustRain() {
+    if (!rainGain) return;
+    const value = rainEnabled && !document.hidden ? (playingKind ? 0.055 : 0.16) : 0;
+    rainGain.gain.setTargetAtTime(value, audioCtx.currentTime, 0.28);
+  }
+  function createRain(ctx) {
+    rainGain = ctx.createGain();
+    rainGain.gain.value = 0;
+    rainGain.connect(ctx.destination);
+    const sr = ctx.sampleRate;
+    const bed = ctx.createBuffer(2, sr * 13, sr);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = bed.getChannelData(channel);
+      let low = 0,
+        high = 0,
+        mid = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const n = Math.random() * 2 - 1;
+        low += 0.014 * (n - low);
+        mid += 0.107 * (n - mid);
+        high += 0.52 * (n - high);
+        samples[i] =
+          (low * 0.78 + mid * 0.32 + high * 0.14) * (0.94 + 0.06 * Math.sin(((i / sr) * 4 * Math.PI) / 13));
+      }
+      for (let k = 0; k < 3100; k++) {
+        const offset = Math.floor(Math.random() * (samples.length - sr * 0.06));
+        const gain = 0.017 + 0.21 * Math.random() ** 6,
+          f = 350 + Math.random() * 2000;
+        for (let j = 0; j < sr * 0.045; j++) {
+          const t = j / sr;
+          samples[offset + j] +=
+            gain *
+            Math.exp(-165 * t) *
+            (Math.random() - 0.5 + 0.4 * Math.sin(2 * Math.PI * f * t * (1 + 10 * t)));
+        }
+      }
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = bed;
+    source.loop = true;
+    source.connect(rainGain);
+    source.start();
+  }
+  function syncRainButton() {
+    const label = rainEnabled ? t("停雨声", "Mute rain") : t("听雨", "Rain");
+    $("#rainSound").title = label;
+    $("#rainSound").setAttribute("aria-label", label);
+    $(".rain-audio span").textContent = label;
+  }
+  $("#rainSound").onclick = () => {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    if (!rainGain) createRain(ctx);
+    rainEnabled = !rainEnabled;
+    $("#rainSound").setAttribute("aria-pressed", String(rainEnabled));
+    syncRainButton();
+    adjustRain();
+  };
+  document.addEventListener("visibilitychange", adjustRain);
+  $("#quiet").onclick = () => {
+    const on = root.classList.toggle("still");
+    $("#quiet").setAttribute("aria-pressed", String(on));
+    $("#quiet").title = on ? t("显示界面", "Show interface") : t("隐藏界面 · H", "Hide interface · H");
+    $("#quiet").setAttribute("aria-label", $("#quiet").title);
+    for (const sel of [".hud-top", "#nightText", "#hudDock", "#storySheet", "#memoryDrawer", "#petHotspot"])
+      $(sel).inert = on;
+  };
+  $(".cinema").addEventListener("click", (e) => {
+    if (root.classList.contains("still") && !e.target.closest("button")) $("#quiet").click();
+  });
+
   const rainDate = window.RainDate?.mount(state, triggerPetReaction, () => {
     stopReplay();
     state.showStory = state.showMemory = false;
     syncPanels();
-  });
+  }, () => showPast(false));
   render();
   if (initialOpen.rain && !initialOpen.story && !initialOpen.memory) rainDate?.open();
 })();

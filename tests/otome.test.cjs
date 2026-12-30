@@ -167,3 +167,37 @@ test("Rain Date suppresses repeats for six hours but allows a storm escalation",
   assert.equal(rainDate.shouldGreet("storm", { ...recent, storm: true }, now), false);
   assert.equal(rainDate.shouldGreet("rain", recent, recent.last + 6 * 3600000), true);
 });
+
+test("Chapter 08 ties opposite responses to the two players' own memories", () => {
+  for (const [player, memoryId, action, other] of [
+    ["linwan", "mem_thunder", "把窗帘拉严", "mem_su_rain"],
+    ["sunian", "mem_su_rain", "落地窗留了道缝", "mem_thunder"],
+  ]) {
+    const { script, activeMemories } = B.buildSceneView("shenyan", player, 3);
+    assert.ok(script.segments.some((segment) => segment.memId === memoryId));
+    assert.ok(script.segments.some((segment) => typeof segment === "string" && segment.includes(action)));
+    assert.ok(activeMemories.some((memory) => memory.id === memoryId));
+    assert.ok(!activeMemories.some((memory) => memory.id === other));
+  }
+});
+
+test("Nightfall's local icons, type, and linked README media ship with the static demo", () => {
+  const root = path.resolve(__dirname, "..");
+  const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+  const check = (file) => assert.ok(fs.statSync(path.join(root, file)).size > 0, file);
+  const sprite = read("web/assets/lucide.svg");
+  for (const [, icon] of read("index.html").matchAll(/<use href="web\/assets\/lucide\.svg#([^"]+)"/g)) {
+    assert.ok(sprite.includes('id="' + icon + '"'), icon);
+  }
+  for (const [, font] of read("web/fonts/fonts.css").matchAll(/url\(["']?\.\/([^"')]+)/g)) {
+    check("web/fonts/" + font);
+  }
+  for (const file of ["README.md", "README.en.md"]) {
+    for (const [, url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
+      const target = url.replace("https://cyfyifanchen.github.io/EverOS-Companion/", "").split("?")[0];
+      if (target && !target.startsWith("https://")) check(target);
+    }
+  }
+  for (const [, file] of read("docs/watch.html").matchAll(/(?:src|poster)="([^"]+)"/g)) check("docs/" + file);
+  assert.match(read("docs/nightfall.en.vtt"), /^WEBVTT\s/);
+});

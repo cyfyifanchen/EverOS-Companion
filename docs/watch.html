@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>雨夜长廊 · EverOS Companion</title>
+  <meta property="og:title" content="EverOS Companion · Rainy Corridor">
+  <meta property="og:image" content="https://cyfyifanchen.github.io/EverOS-Companion/docs/preview-hero-zh.webp">
+  <style>
+    :root { color-scheme:dark; background:#090c14; color:#fef1db; font:16px/1.5 system-ui,sans-serif }
+    body { margin:0; min-height:100svh; display:grid; place-items:center }
+    main { width:min(94vw,1280px); padding:24px 0 }
+    header,footer { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between }
+    h1 { font:normal clamp(22px,3vw,34px) Georgia,"Songti SC",serif; margin:0 }
+    a { color:#f2cd9e; text-underline-offset:4px }
+    video { width:100%; max-height:calc(100svh - 170px); min-height:160px; aspect-ratio:16/9; display:block; margin:18px auto; background:black; border-radius:10px }
+    video::cue { font:1em/1.35 system-ui,sans-serif; color:white; background:#0a0b12df }
+    footer { color:#b5b9c4; font-size:14px }
+    nav { display:flex; gap:20px; flex-wrap:wrap }
+    @media (max-height:480px) { video {max-height:90svh} }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>雨夜长廊 · 第八章</h1><a id="play" href="../">进入游戏 →</a></header>
+    <video controls playsinline preload="metadata" poster="preview-hero-zh.webp" aria-label="EverOS Companion">
+      <source src="nightfall.mp4" type="video/mp4">
+      <track kind="subtitles" label="English" src="nightfall.en.vtt" srclang="en">
+      <a href="nightfall.mp4">MP4</a>
+    </video>
+    <footer><span id="note">游戏实录 · 中文原声 · 可选英文字幕</span>
+      <nav><a href="nightfall.mp4" download>MP4</a><a href="https://github.com/cyfyifanchen/EverOS-Companion">GitHub</a></nav>
+    </footer>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).get("lang") === "en") {
+      document.documentElement.lang = "en";
+      document.title = "Rainy Corridor · EverOS Companion";
+      document.querySelector("h1").textContent = "Rainy Corridor · Chapter 08";
+      document.querySelector("#play").href = "../?lang=en";
+      document.querySelector("#play").textContent = "Play the demo →";
+      document.querySelector("#note").textContent = "Gameplay · Mandarin audio · English subtitles";
+      document.querySelector("video").textTracks[0].mode = "showing";
+    }
+  </script>
+</body>
+</html>

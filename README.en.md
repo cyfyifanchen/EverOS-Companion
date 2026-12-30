@@ -1,81 +1,68 @@
-# EverOS Companion · Fullscreen Living Companion & Relationship Memory
+# EverOS Companion · Rainy Corridor
 
 [![Powered by EverOS](https://img.shields.io/badge/Powered%20by-EverOS-e8caa0?style=flat-square&labelColor=0d101c)](https://github.com/EverMind-AI/EverOS)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-9ad1b3?style=flat-square&labelColor=0d101c)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)
 [![License: MIT](https://img.shields.io/badge/License-MIT-adc8ea?style=flat-square&labelColor=0d101c)](LICENSE)
 
-> **[🌐 Live Interactive Demo (Fullscreen · 4 Voiced Leads & Animated Pets)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)** · [简体中文说明](README.md)
+**[Play in English](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)** · **[Watch 32s of gameplay with English subtitles](https://cyfyifanchen.github.io/EverOS-Companion/docs/watch.html?lang=en)** · [Mobile screenshot](docs/mobile.webp) · [简体中文](README.md)
 
-[![EverOS Companion Fullscreen Preview](docs/preview-hero-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)
+> “I drew the curtains when thunder rolled in — I remember storms make you uneasy.”
 
-**EverOS Companion** is a production reference showcase powered by **[EverOS](https://github.com/EverMind-AI/EverOS) Relationship Memory** for companion otome games and long-term AI companionship.
+[![Watch the gameplay video with English subtitles](docs/preview-hero-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/docs/watch.html?lang=en)
 
-It opens straight into a **minimalist fullscreen living canvas** — dialogue sheets, preference walls, and vault inspectors stay cleanly hidden by default so four voiced male leads, their animated companion pets, and midnight rain fill the viewport edge-to-edge. One click on top-right **`Story`** or **`Memory`** slides out frosted-glass drawers revealing live **[EverOS](https://github.com/EverMind-AI/EverOS)** multi-character isolation, OME preference deprecation (`deprecated_by`), proactive future-event triggers, and ~260ms divergent chapter recall.
+**EverOS Companion** is an open-source otome game demo about how a character's memories can shape a scene. It includes an optional [EverOS](https://github.com/EverMind-AI/EverOS) integration. Select the image to watch the recording, or [play Chapter 08](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en).
 
----
+## Would you close the curtains or leave the window open?
 
-## ☂ Rain Date · Shen Yan and Lin Wan
+On the studio rooftop, Lin Wan mentioned that thunder makes her anxious. Chapters later, Shen Yan hears a rumble and draws the curtains. Play as Su Nian and he leaves the window open a crack. She loves to sketch to the sound of rain.
 
-[Open the Chinese Rain Date story](https://cyfyifanchen.github.io/EverOS-Companion/?open=rain). Choose **试演雷雨夜** to try a thunderstorm without choosing a city or changing saved promises. Or search for a city and select it to enable in-page text check-ins during rain and thunderstorms. Play Mochi’s memory game, cuddle the kitten, or agree on a safe-arrival signal. Shen Yan remembers the latest promise next time.
+| [Lin Wan · A memory of thunder](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en) | [Su Nian · A window left open](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&player=sunian) |
+| --- | --- |
+| [![The Day 01 memory of the rooftop and umbrella](docs/rooftop.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en) | [![Shen Yan remembers Su Nian likes to sketch in the rain](docs/preview-su-nian-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&player=sunian) |
 
-The Chinese Shen Yan × Lin Wan scene checks the weather every 15 minutes while visible and idle. Repeat prompts have a six-hour cooldown, with an exception for rain turning into a thunderstorm. No background push notifications are sent. [Open-Meteo](https://open-meteo.com/) receives the city query and selected city coordinates. The city preference, collection, and promises are saved locally in the browser, separate from EverOS cloud memory. **关闭天气关怀** removes the city and keeps the collection.
+**Try it yourself**
 
----
+1. Open [Lin Wan’s scene](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en). Turn on **Rain**, then select **Voice** to hear Shen Yan. Switch to [Su Nian’s scene](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&player=sunian) and listen for what changes, right down to the drink.
+2. The [Chinese opening](https://cyfyifanchen.github.io/EverOS-Companion/) includes an interactive flashback. Select the sparkle beside the line to revisit the rooftop. **回到今晚** takes you back to the present.
+3. Choose **还在路上** (on my way), then **我到家啦** (home now). Watch the room warm up and play a memory game with Mochi. Press `H` to hide the interface.
 
-## Four Male Leads × Four Animated Companion Pets
+[Download gameplay · MP4](https://cyfyifanchen.github.io/EverOS-Companion/docs/nightfall.mp4) · [English subtitles · WebVTT](docs/nightfall.en.vtt)
 
-[![Four Male Leads and Animated Companion Pets](docs/preview-cast-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)
+## Follow a line back to a memory
 
-Crafted in the 2.5D Living CG tradition (zero uncanny 2D lip-warping), each full-bleed loop fuses **surgical eye-only neural blinking** (`0.0 px` displacement mathematically locked on human lips, chin, glasses, hands, and watch) with **Live2D-style multi-layer pet animation** asynchronously timed against the lead:
+[![Chapter dialogue and the memories behind it](docs/preview-memory-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&open=memory,story)
 
-| Character & Isolated Vault (`project_id`) | Dedicated Voice Casting (40 MP3 Clips) | Companion Pet | Dual-Alive Motion Details |
+Open [Story and Memory](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&open=memory,story). Switch players, leads or acts, and match the highlighted words to the entries in the drawer.
+
+| Story detail | What to look for |
+| --- | --- |
+| The iced Americano becomes a warm oat latte | The old preference stays in the history, while the new one guides today's choice. |
+| Shen Yan offers his black umbrella *again* | A small word connects the offer to the day Lin Wan borrowed it on the rooftop. |
+| A voice note before the final interview | Act 03 pairs an upcoming event with a detail from a shared experience. |
+| A different lead or player | The example scopes memories by `app_id`, a character's `project_id` and a player's `user_id`. |
+
+### Rain Date and local weather
+
+In the Chinese Shen Yan × Lin Wan scene, open [雨约 (Rain Date)](https://cyfyifanchen.github.io/EverOS-Companion/?open=rain) and select a city. The visible, idle main scene checks the weather every 15 minutes. Rain and thunderstorms can trigger a text check-in. Repeat greetings have a six-hour cooldown unless rain turns into a thunderstorm.
+
+In a weather-triggered story, agree on a safe-arrival signal, a window code or a cuddle with Mochi. Shen Yan brings up the latest promise next time. **The opening replies and 试演雷雨夜 (storm rehearsal) let you explore without replacing a saved promise.**
+
+- [Open-Meteo](https://open-meteo.com/) receives the city search term or selected city coordinates. Turning off check-ins removes the city and keeps the collection. There are no notifications once the page closes.
+- **GitHub Pages** uses scripted scenes, prerecorded voices and sample memories. Rain Date preferences and promises stay in this browser. Sample latency and isolation values in the drawer are illustrative.
+- **Local EverOS mode** writes and searches newly submitted text against a running EverOS v2 service. The client still uses scripts and local rules for the story.
+
+## Four leads and their pets
+
+[![Shen Yan, Gu Huai, Julian, Liam and their pets](docs/preview-cast-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)
+
+Select a portrait to switch leads. Tap a pet or the paw icon for a reaction. The demo includes 40 voice clips across two players, four acts and voice notes.
+
+| Lead | Pet | Project | Voice |
 | --- | --- | --- | --- |
-| **Shen Yan** · Architect (`char_shenyan`) | Warm Mandarin Baritone · `Qwen3-TTS CustomVoice (ryan)` | **Mochi · Golden Shorthair Kitten** | Lead blink + Mochi curved happy blink, alternating ear twitches, curious micro head-tilt, cozy breathing |
-| **Gu Huai** · Neurosurgeon (`char_guhuai`) | Clean Mandarin Voice · `Qwen3-TTS CustomVoice (aiden)` | **Yuki · Snow Holland Lop Bunny** | Lead blink behind glasses + Yuki rapid pink-nose twitches, floppy lop-ear sway, gentle blink, scarf breathing |
-| **Julian Vance** · London Cellist (`char_julian`) | Velvety British RP · `Qwen3-TTS VoiceDesign` | **Barnaby · London Corgi Puppy** | Lead blink + Barnaby lively upright ear perks, cheerful micro head-tilt, happy blink, tartan bow-tie breathing |
-| **Liam Brooks** · NYC Film Composer (`char_liam`) | Tender American Voice · `Qwen3-TTS CustomVoice (ryan EN)` | **Puff · Cream Teacup Pomeranian** | Lead blink + Puff tiny round ear wiggles, fluffy cotton-ball head-tilt, warm blink, chest breathing |
-
-> Tip: Click directly on any companion pet (or the paw icon on the floating dock) for gentle sparkles and cozy reactions; click **`▶ Voice`** for Web Audio API playback with live spectrum bars and voice-reactive rim glow.
-
----
-
-## Powered by EverOS · One-Click Relationship Memory Vault
-
-[![EverOS Relationship Memory Vault & Story Drawer](docs/preview-memory-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&char=guhuai&open=memory,story)
-
-Open **`Memory`** and **`Story`** from the top-right corner (press `Esc` anytime to return to pure fullscreen) to inspect the full **[EverOS](https://github.com/EverMind-AI/EverOS)** stack:
-
-1. **Divergent Chapter Feedback (~260ms Hybrid Recall)**: In Chapter 08 (*Rainy Corridor*), switching between Player A (`Lin Wan`) and Player B (`Su Nian`) dynamically transforms dialogue, props, and emotional cues.
-2. **Strict 4-Lead Isolation (`0 leaks`)**: Scoped by `app_id + project_id(char_*) + user_id(player_*)` so secrets shared with one lead never leak into the other three vaults.
-3. **Preference Evolution (`OME Reflection · deprecated_by`)**: Automatically deprecates stale habits (iced Americano → warm oat latte, strong breakfast tea → decaf Earl Grey, cold brew → sea-salt spiced cocoa) and contrasts side-by-side against plain vector RAG OOC blunders.
-4. **Proactive Future-Event Touchpoints (`T-45m`)**: Extracts upcoming events and emotional anchors so the game scheduler triggers authentic voiced check-in notifications.
-5. **Three-Layer Decoupled Architecture**: Keeps deterministic game state (chapters, affection points, inventory) untouched in your existing DB while plugging **EverOS** cleanly between game state and narrative LLM generation — with real EverOS v2 `/memory/add` → `/flush` → `/search` traces and a live local proxy.
-
----
-
-## Built With & Inspired By
-
-This project is powered by **EverOS** and built with / inspired by the following open-source projects and technologies:
-
-### Relationship Memory Engine
-- **[EverOS](https://github.com/EverMind-AI/EverOS)** — Long-term Relationship Memory layer providing multi-tenant `app_id / project_id / user_id` isolation, OME Reflection (`deprecated_by`), hybrid search, and future-event proactive triggers.
-
-### Text-to-Speech (TTS)
-- **[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)** (`Qwen3-TTS-12Hz-1.7B-CustomVoice` & `Qwen3-TTS-12Hz-1.7B-VoiceDesign`) — Expressive 1-to-1 character voice synthesis across Mandarin, London British RP, and American English.
-- **[mlx-audio](https://github.com/Blaizzy/mlx-audio)** & **[Apple MLX](https://github.com/ml-explore/mlx)** — Fast on-device Apple Silicon 8-bit quantized TTS inference (`mlx-community`).
-
-### Dual-Alive Living CG Pipeline (Leads + Pets)
-- **[LivePortrait](https://github.com/KwaiVGI/LivePortrait)** (KwaiVGI) — Neural portrait expression retargeting powering natural eyelid closures (`retarget_eye`).
-- **[FasterLivePortrait](https://github.com/warmshao/FasterLivePortrait)** & **[FasterLivePortrait-MLX](https://github.com/ivanfioravanti/fasterliveportrait-mlx)** — Native Apple Silicon MLX inference pipeline used to render zero-lip-wobble eye-only blinks.
-- **[OpenCV](https://github.com/opencv/opencv)** — GrabCut foreground matting, Telea background clean-plate inpainting, and subpixel `INTER_CUBIC` mesh warping for Live2D-style animated companion pets with strict `0.0 px` locks on human hands and lips.
-- **[FFmpeg](https://ffmpeg.org/)** (`libx264` CRF 19) & **[Pillow](https://python-pillow.org/)** — Seamless ~200 KB looping MP4 encodes and 1440×810 WebP optimization.
-
-### Frontend Stage & Design Inspiration
-- **Web Audio API (`AudioContext` + `AnalyserNode`)** — Decoded buffer caching, live audio spectrum visualization, and voice-reactive rim lighting.
-- **HTML5 Canvas 2D + CSS 2.5D Optical Parallax** — Zero-build, zero-dependency Vanilla HTML / CSS / JS rendering rain streaks, ambient bokeh, and rigid optical breathing.
-- **Inspired By** — 2.5D living CG craftsmanship in companion otome titles (*Love and Deepspace*, *Light and Night*, *Reverse: 1999*) and the open-source AI memory, voice, and portrait animation ecosystem.
-
----
+| [Shen Yan · Architect](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&char=shenyan) | Mochi · Golden kitten | `char_shenyan` | Mandarin · Ryan |
+| [Gu Huai · Neurosurgeon](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&char=guhuai) | Yuki · Lop rabbit | `char_guhuai` | Mandarin · Aiden |
+| [Julian Vance · Cellist](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&char=julian) | Barnaby · Corgi | `char_julian` | British English · VoiceDesign |
+| [Liam Brooks · Film composer](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en&char=liam) | Puff · Pomeranian | `char_liam` | American English · Ryan |
 
 ## Quickstart
 
@@ -95,11 +82,20 @@ everos server start
 python3 scripts/run_otome_companion.py --serve --everos http://127.0.0.1:8000 --port 8789
 ```
 
+Submit a line in **Story**. The local proxy calls `/api/v2/memory/add`, `/api/v2/memory/flush` and `/api/v2/memory/search`. On success, the memory drawer shows the measured search time next to `everos live`.
+
 ## Tests
 
 ```bash
 node --test tests/otome.test.cjs
 ```
+
+## Implementation and credits
+
+- [EverOS](https://github.com/EverMind-AI/EverOS) provides the optional memory service. Explore the [story data](web/otome-data.js), [Rain Date logic](web/rain-date.js) and [local proxy](scripts/run_otome_companion.py).
+- The frontend uses HTML, CSS, JavaScript, Canvas and Web Audio, with [Lucide icons](web/assets/lucide-LICENSE.txt), [Noto Serif SC](web/fonts/noto-serif-sc-OFL.txt) and [Cormorant Garamond](web/fonts/cormorant-garamond-OFL.txt).
+- Voice production uses [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), [mlx-audio](https://github.com/Blaizzy/mlx-audio) and [Apple MLX](https://github.com/ml-explore/mlx).
+- Animation tools and references include [LivePortrait](https://github.com/KwaiVGI/LivePortrait), [FasterLivePortrait](https://github.com/warmshao/FasterLivePortrait), [FasterLivePortrait-MLX](https://github.com/ivanfioravanti/fasterliveportrait-mlx), [OpenCV](https://github.com/opencv/opencv), [FFmpeg](https://ffmpeg.org/) and [Pillow](https://python-pillow.org/). Visual inspiration comes from *Love and Deepspace*, *Light and Night* and *Reverse: 1999*.
 
 ## License
 

@@ -31,7 +31,7 @@
       Number.isFinite(city.longitude) && Math.abs(city.latitude) <= 90 && Math.abs(city.longitude) <= 180;
   }
 
-  function mount(state, pat, closeOtherPanels) {
+  function mount(state, pat, closeOtherPanels, hidePast) {
     const button = document.getElementById("toggleRainBtn");
     const box = document.getElementById("rainDate");
     const line = document.getElementById("rainLine");
@@ -40,6 +40,7 @@
     const input = search.querySelector("input");
     const warning = document.getElementById("rainStorageWarning");
     let trial = false;
+    let inStory = false;
     let pending;
     let data = read();
 
@@ -72,7 +73,12 @@
       pending = null;
     }
 
+    function setLight(mood) {
+      document.body.dataset.rainMood = mood;
+    }
+
     function close() {
+      setLight("");
       cancel();
       if (box.contains(document.activeElement)) button.focus({ preventScroll: true });
       box.hidden = true;
@@ -82,6 +88,9 @@
     function scene(text, title = trial ? "沈砚 · 雷雨试演" : "沈砚 · 雨约") {
       cancel();
       box.hidden = false;
+      box.classList.toggle("in-story", inStory);
+      if (inStory) title = title.replace(/^沈砚 · /,"");
+      hidePast();
       box.scrollTop = 0;
       button.setAttribute("aria-expanded", "true");
       document.getElementById("rainTitle").textContent = title;
@@ -104,17 +113,19 @@
         if (!data.album.includes(name)) data.album.push(name);
         save();
       }
-      scene(text + (trial ? "\n试演不会改写约定。" : "\n已收藏 · " + name));
+      scene(text + (trial ? "\n雨约试演 · 未写入收藏" : "\n已收藏 · " + name));
       choice("好，晚安", close);
       choice("看雨约", () => menu());
     }
 
     function cuddle() {
+      setLight("home");
       pat();
       finish("团子的拥抱", "它把爪子搭在你手上了。下次下雨，我还抱它来陪你。");
     }
 
     function game() {
+      setLight("home");
       const signs = ["窗", "灯", "爪"];
       const sequence = Array.from({ length: 4 }, () => signs[Math.floor(Math.random() * signs.length)]);
       scene("团子在窗边踩了一串暗号。记住顺序，等它藏起来再敲给我听。\n\n" + sequence.join("　"));
@@ -139,12 +150,14 @@
     }
 
     function home() {
-      scene("那就把窗帘拉上吧。团子一直盯着我，像是有话想跟你说。");
+      setLight("home");
+      scene("那我就放心了。你听，团子在挠窗呢。");
       choice("和团子对暗号", game);
       choice("让我抱抱它", cuddle);
     }
 
     function start(kind, isTrial) {
+      inStory = true;
       trial = isTrial;
       const memory = data.promise;
       const storm = kind === "storm";
@@ -156,17 +169,21 @@
       if (memory === "团子的拥抱") choice("在家，团子呢？", cuddle);
       if (memory === "平安信号") choice("到啦", () => finish(memory, "收到我们的平安信号。今晚我也能放心了。"));
       choice("到家了", home);
-      choice("还在路上", () => {
-        scene("先安心赶路，等到了再回我。你说一声，我就知道你平安到了。");
-        choice("我到家啦", home);
-        choice("下次也等我报平安", () => finish("平安信号", "好，以后雨天，我们就用一句「到啦」报平安。"));
-      });
+      choice("还在路上", away);
       choice("今晚想静一静", close);
+    }
+    function away() {
+      setLight("road");
+      scene("那先收起手机，慢慢走。到家了，跟我说一声。");
+      choice("我到家啦", home);
+      choice("下次也等我报平安", () => finish("平安信号", "好，以后雨天，我们就用一句「到啦」报平安。"));
     }
 
     function menu(status = "") {
+      setLight("");
+      inStory = false;
       trial = false;
-      const summary = data.city ? "已开启 · " + data.city.name : "选择城市，让沈砚在雨天来找你。";
+      const summary = data.city ? "已开启 · " + data.city.name : "哪座城市下雨时，想收到我的问候？";
       const album = "雨夜收藏 " + data.album.length + "/3　" + data.album.join(" · ");
       scene([summary, status, album].filter(Boolean).join("\n"), "沈砚 × 林晚");
       choice("试演雷雨夜", () => start("storm", true));
@@ -202,7 +219,7 @@
 
     function idle() {
       return available(state) && !document.hidden && box.hidden && !state.showStory &&
-        !state.showMemory && !state.replayTimer && !document.querySelector("dialog[open]");
+        !state.showMemory && !state.replayTimer && document.getElementById("past").hidden && !document.body.matches(".still,.voicing") && !document.querySelector("dialog[open]");
     }
 
     function check(manual = false) {
@@ -264,7 +281,7 @@
       else if (wasHidden) check();
     }
 
-    button.onclick = () => box.hidden ? open() : close();
+    button.onclick = () => box.hidden || inStory ? open() : close();
     box.querySelector(".rain-close").onclick = close;
     window.addEventListener("storage", (event) => {
       if (event.key !== KEY && event.key !== null) return;
@@ -275,7 +292,15 @@
       if (!document.hidden) check();
     });
     setInterval(() => check(), INTERVAL);
-    return { sync, close, open };
+    // The evergreen opening is playable without sending a city or overwriting a real promise.
+    function answer(atHome) {
+      if (!available(state)) return;
+      inStory = true;
+      trial = true;
+      if (atHome) home();
+      else away();
+    }
+    return { sync, close, open, answer };
   }
 
   if (typeof module === "object" && module.exports) module.exports = { classify, shouldGreet, available };
