@@ -14,6 +14,14 @@ It opens straight into a **minimalist fullscreen living canvas** — dialogue sh
 
 ---
 
+## ☂ Rain Date · Shen Yan and Lin Wan
+
+[Open the Chinese Rain Date story](https://cyfyifanchen.github.io/EverOS-Companion/?open=rain). Choose **试演雷雨夜** to try a thunderstorm without choosing a city or changing saved promises. Or search for a city and select it to enable in-page text check-ins during rain and thunderstorms. Play Mochi’s memory game, cuddle the kitten, or agree on a safe-arrival signal. Shen Yan remembers the latest promise next time.
+
+The Chinese Shen Yan × Lin Wan scene checks the weather every 15 minutes while visible and idle. Repeat prompts have a six-hour cooldown, with an exception for rain turning into a thunderstorm. No background push notifications are sent. [Open-Meteo](https://open-meteo.com/) receives the city query and selected city coordinates. The city preference, collection, and promises are saved locally in the browser, separate from EverOS cloud memory. **关闭天气关怀** removes the city and keeps the collection.
+
+---
+
 ## Four Male Leads × Four Animated Companion Pets
 
 [![Four Male Leads and Animated Companion Pets](docs/preview-cast-en.webp)](https://cyfyifanchen.github.io/EverOS-Companion/?lang=en)

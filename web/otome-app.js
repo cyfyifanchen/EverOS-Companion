@@ -22,6 +22,7 @@
     return {
       story: parts.has("story"),
       memory: parts.has("memory"),
+      rain: parts.has("rain"),
     };
   }
 
@@ -435,6 +436,7 @@
   // Drawers / Panels Visibility (Minimalist Subtraction)
   // ---------------------------------------------------------------------------
   function syncPanels() {
+    rainDate?.sync();
     const storySheet = $("#storySheet");
     const memoryDrawer = $("#memoryDrawer");
     const storyBtn = $("#toggleStoryBtn");
@@ -917,6 +919,11 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!$("#rainDate").hidden) {
+      if (e.key === "Escape") rainDate.close();
+      return;
+    }
+    if (e.target === $("#toggleRainBtn") && e.key === " ") return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     if ($("#compareDialog").open || $("#archDialog").open) return;
@@ -972,5 +979,11 @@
       .catch(() => {});
   }
 
+  const rainDate = window.RainDate?.mount(state, triggerPetReaction, () => {
+    stopReplay();
+    state.showStory = state.showMemory = false;
+    syncPanels();
+  });
   render();
+  if (initialOpen.rain && !initialOpen.story && !initialOpen.memory) rainDate?.open();
 })();

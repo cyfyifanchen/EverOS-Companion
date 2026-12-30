@@ -138,3 +138,32 @@ test("every lead pairs with an adorable companion pet and fullscreen UI hides di
   assert.match(html, /id="storySheet"[^>]*\bhidden\b/);
   assert.match(html, /id="memoryDrawer"[^>]*\bhidden\b/);
 });
+
+const rainDate = require("../web/rain-date.js");
+
+test("Rain Date is scoped to the Chinese Shen Yan and Lin Wan story", () => {
+  const state = { charId: "shenyan", playerId: "linwan", lang: "zh" };
+  assert.equal(rainDate.available(state), true);
+  for (const change of [{ charId: "guhuai" }, { playerId: "sunian" }, { lang: "en" }]) {
+    assert.equal(rainDate.available({ ...state, ...change }), false);
+  }
+});
+
+test("Rain Date distinguishes rain and thunder from clouds, snow, and missing data", () => {
+  for (const code of [0, 3, 45, 71, 85]) assert.equal(rainDate.classify({ weather_code: code }), "dry");
+  for (const code of [51, 61, 67, 82]) assert.equal(rainDate.classify({ weather_code: code }), "rain");
+  for (const code of [95, 96, 99]) assert.equal(rainDate.classify({ weather_code: code, rain: 2 }), "storm");
+  assert.equal(rainDate.classify({ weather_code: 3, showers: 0.1 }), "rain");
+  assert.throws(() => rainDate.classify({ weather_code: null }));
+});
+
+test("Rain Date suppresses repeats for six hours but allows a storm escalation", () => {
+  const now = Date.now();
+  const recent = { last: now - 60000, storm: false };
+  assert.equal(rainDate.shouldGreet("dry", {}, now), false);
+  assert.equal(rainDate.shouldGreet("rain", {}, now), true);
+  assert.equal(rainDate.shouldGreet("rain", recent, now), false);
+  assert.equal(rainDate.shouldGreet("storm", recent, now), true);
+  assert.equal(rainDate.shouldGreet("storm", { ...recent, storm: true }, now), false);
+  assert.equal(rainDate.shouldGreet("rain", recent, recent.last + 6 * 3600000), true);
+});
